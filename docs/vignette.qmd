@@ -2,8 +2,9 @@
 title: "Safe duplicate review"
 ---
 
-Attaclone-dedup 1.0.1 targets Zotero 10.0.x. This is an unpublished safety
-revision; see [the validation record](audit/2026-10-30.md) for observed checks.
+Attaclone-dedup 1.0.1 targets Zotero 10.0.x. This safety revision remains
+unpublished. See [the validation record](audit/2026-10-30.md) for observed
+checks.
 
 ## Prepare
 
@@ -19,23 +20,24 @@ Enable **Dry run** in Zotero settings. This is the default for a new installatio
 previous saved values are retained. Select regular items, then use the item
 context menu's **Check for duplicate attachments** command.
 
-The plugin groups PDF files only when SHA-256 matches. Failed hashes, missing files,
-empty files, and inspection errors keep every affected attachment and appear in
-the warning summary. Bare duplicates can be resolved automatically only after
-dry run is disabled; the first preview never moves annotations or trashes items.
-HTML snapshots and other file types are excluded. PDFs with incoming/outgoing
-relations, links from any library note (including trashed notes), or external
-annotations are also kept for manual handling. Their links are not rewritten.
+PDF files are grouped only if their SHA-256 checksums match. Failed hashes,
+missing files, empty files, and inspection errors keep every affected
+attachment and appear in the warning summary. Bare duplicates can be resolved
+automatically only after dry run is disabled; the first preview never moves
+annotations or trashes items. HTML snapshots and other file types are
+excluded. PDFs with incoming/outgoing relations, links from any library note
+(including trashed notes), or external annotations are also kept for manual
+handling. Their links are not rewritten.
 
 ## Review enriched copies
 
 When a duplicate has annotations, notes, or tags, all copies are initially
-checked **Keep**. Uncheck a copy only after reviewing its metadata. Optional
-annotation transfer needs exactly one keeper. The native transaction moves
-annotation identities rather than cloning them and trashes sources only if the
-whole operation succeeds. Notes and tags are not transferred.
-Failed transactions reload attachments and annotation objects from the database;
-if recovery fails, restart Zotero before continuing.
+checked **Keep**. Uncheck a copy only after reviewing its metadata. For
+optional annotation transfer, exactly one copy must be selected for retention.
+The native transaction moves annotation identities rather than cloning them
+and trashes sources only if the whole operation succeeds. Notes and tags are
+not transferred. Failed transactions reload attachments and annotation objects
+from the database; if recovery fails, restart Zotero before continuing.
 
 The plugin rechecks contents, identity, permissions, and pending edits before
 applying. Changes since the scan cause refusal and require a fresh scan.
