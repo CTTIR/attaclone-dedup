@@ -130,7 +130,7 @@ Zotero.AttacloneDedup = {
     const note = attachment.getNote();
     const file = await this._attachmentKey(attachment);
     return {
-      id: attachment.id, libraryID: attachment.libraryID, parentID: attachment.parentID,
+      id: attachment.id, itemKey: attachment.key, libraryID: attachment.libraryID, parentID: attachment.parentID,
       ...file,
       filename: attachment.attachmentFilename || attachment.getDisplayTitle(),
       contentType: attachment.attachmentContentType || "",
@@ -205,7 +205,7 @@ Zotero.AttacloneDedup = {
       if (!attachment) throw new Error("Attachment was removed after the scan");
       this._assertEditable(attachment);
       const current = await this._attachmentMeta(attachment);
-      for (const field of ["libraryID", "parentID", "key", "path", "size", "lastModified",
+      for (const field of ["itemKey", "filename", "dateAdded", "libraryID", "parentID", "key", "path", "size", "lastModified",
         "dateModified", "note", "linkMode", "contentType"]) {
         if (current[field] !== previous[field]) throw new Error(`Attachment ${previous.id} changed: ${field}`);
       }
@@ -219,15 +219,37 @@ Zotero.AttacloneDedup = {
       }
     }
     this._assertEditable(item);
+    // Inspect all cached objects synchronously after the last file read.
+    for (const previous of group.members) this._assertReviewedMember(item, previous);
+  },
+
+  _assertReviewedMember(item, previous) {
+    const current = Zotero.Items.get(previous.id);
+    this._assertEditable(current);
+    const annotations = current.getAnnotations(true);
+    const state = annotations.map(a => [a.id, a.dateModified, a.deleted]).sort((a, b) => a[0] - b[0]);
+    if (current.key !== previous.itemKey || current.libraryID !== item.libraryID
+        || current.parentID !== item.id || current.dateModified !== previous.dateModified
+        || annotations.some(a => a.hasChanged() || a.annotationIsExternal)
+        || JSON.stringify(state) !== JSON.stringify(previous.annotationState)) {
+      throw new Error("Attachment or annotations changed after review");
+    }
   },
 
   async _resolveGroup(item, group, { keepIDs, deleteIDs, mergeAnnotations = false }) {
+    // Snapshot the dialog selection before the first asynchronous read.
+    keepIDs = [...keepIDs];
+    deleteIDs = [...deleteIDs];
     const dryRun = this._runDryRun ?? (this.getPref("dryRun") !== false);
     const members = new Set(group.members.map((m) => m.id));
     const all = [...keepIDs, ...deleteIDs];
     if (!keepIDs.length || new Set(all).size !== all.length || all.length !== members.size
         || all.some((id) => !members.has(id))) throw new Error("Invalid duplicate selection");
     if (!deleteIDs.length) return { changed: 0, planned: 0 };
+    if (typeof mergeAnnotations !== "boolean" || (!mergeAnnotations
+        && group.members.some(m => deleteIDs.includes(m.id) && m.annotationCount))) {
+      throw new Error("Annotated copies require explicit annotation transfer or must be kept");
+    }
     if (mergeAnnotations && keepIDs.length !== 1) throw new Error("Annotation transfer requires exactly one keeper");
     if (!/^sha256:[a-f0-9]{64}$/.test(group.key)) throw new Error("Content equality is not verified");
     await this._revalidate(item, group);
@@ -235,6 +257,10 @@ Zotero.AttacloneDedup = {
       this._log(`[DRY RUN] Would move ${deleteIDs.length} attachment(s) to Trash`);
       return { changed: 0, planned: deleteIDs.length };
     }
+    // Never discard pending edits on validation failure. Track only objects
+    // that a write or transfer could have modified before a rollback.
+    const affectedIDs = new Set();
+    const stagedTrash = new Set();
     try {
       await Zotero.DB.executeTransaction(async () => {
         // Metadata and file equality are checked again at the mutation boundary.
@@ -243,14 +269,25 @@ Zotero.AttacloneDedup = {
         const keeper = Zotero.Items.get(keepIDs[0]);
         for (const id of deleteIDs) {
           this._assertApplyAllowed();
+          this._assertEditable(item);
+          this._assertEditable(keeper);
+          const previous = group.members.find(m => m.id === id);
+          this._assertReviewedMember(item, previous);
           const attachment = Zotero.Items.get(id);
           if (mergeAnnotations) {
+            affectedIDs.add(keeper.id);
+            affectedIDs.add(id);
+            for (const annotationID of previous.annotationIDs) affectedIDs.add(annotationID);
             // Native transfer preserves annotation identities. Referencing notes
             // and relations were excluded above, so no link rewriting is needed.
             // Any failure rejects the transaction before sources can be trashed.
             await Zotero.Items.moveChildItems(attachment, keeper, { includeTrashed: true });
             this._assertApplyAllowed();
           }
+          this._assertEditable(attachment);
+          this._assertEditable(keeper);
+          affectedIDs.add(id);
+          stagedTrash.add(id);
           attachment.deleted = true;
           await attachment.save();
           this._assertApplyAllowed();
@@ -259,12 +296,20 @@ Zotero.AttacloneDedup = {
     } catch (error) {
       // Rollback restores the database; reload objects whose in-memory state may
       // have changed before a save failed. Preserve the original failure.
-      const affectedIDs = new Set(group.members.flatMap((previous) => [previous.id, ...previous.annotationIDs]));
       let reloadFailed = false;
       for (const id of affectedIDs) {
         const affected = Zotero.Items.get(id);
-        if (affected) {
-          try { await affected.reload(undefined, true); } catch (reloadError) {
+        if (!affected) reloadFailed = true;
+        else {
+          try {
+            // Zotero retains pending deletion flags across a successful reload.
+            // Limit recovery to the data this transaction actually touched.
+            const attachment = members.has(id);
+            await affected.reload(attachment ? ["primaryData", "childItems"] : ["primaryData"], true);
+            if (stagedTrash.has(id)) affected._clearChanged("deleted");
+            if (!attachment) affected._clearChanged("parentKey");
+            if (affected.hasChanged()) throw new Error("Unresolved changes after attachment rollback");
+          } catch (reloadError) {
             reloadFailed = true;
             Zotero.logError(reloadError);
           }
@@ -279,6 +324,12 @@ Zotero.AttacloneDedup = {
     return { changed: deleteIDs.length, planned: 0 };
   },
 
+  _confirmApply(win, count) {
+    return Services.prompt.confirm(win, "Attaclone-dedup — apply changes",
+      "Dry run is off. Scan " + count + " item(s) and move verified bare duplicates to Trash automatically? "
+      + "Other groups will be shown for review. Cancel to leave the library unchanged.");
+  },
+
   async processItems(items, win) {
     if (this._running) throw new Error("A duplicate scan is already running");
     if (this._stopping) throw new Error("Plugin is shutting down");
@@ -288,9 +339,12 @@ Zotero.AttacloneDedup = {
       manualResolved: 0, planned: 0, manualQueued: 0, failed: 0 };
     try {
       this._runDryRun = this.getPref("dryRun") !== false;
+      if (!this._runDryRun && !this._confirmApply(win, items.length)) {
+        return { ...summary, cancelled: true, warnings: 0 };
+      }
       const manualQueue = [];
       for (const item of items) {
-        if (this._stopping) break;
+        if (this._stopping || this._recoveryRequired) break;
         if (!item || item.deleted || !item.isRegularItem()) continue;
         summary.itemsScanned++;
         try {
@@ -315,7 +369,7 @@ Zotero.AttacloneDedup = {
         }
       }
       for (const { item, group } of manualQueue) {
-        if (this._stopping) break;
+        if (this._stopping || this._recoveryRequired) break;
         try {
           const result = await this._openManualDialog(win, item, group);
           summary.manualResolved += result.changed;
@@ -359,7 +413,15 @@ Zotero.AttacloneDedup = {
 
   // ---- entry points -------------------------------------------------------
 
+  _requireLibrary(win) {
+    if (!win.ZoteroPane || ("libraryView" in win.ZoteroPane
+        && (!win.ZoteroPane.libraryView || win.Zotero_Tabs?.selectedType !== "library"))) {
+      throw new Error("Select a library tab before starting a scan");
+    }
+  },
+
   async scanSelectedItems(win) {
+    this._requireLibrary(win);
     const items = win.ZoteroPane.getSelectedItems();
     const regular = items.filter((i) => i.isRegularItem());
     if (!regular.length) {
@@ -374,6 +436,7 @@ Zotero.AttacloneDedup = {
   },
 
   async scanCollection(win) {
+    this._requireLibrary(win);
     const collection = win.ZoteroPane.getSelectedCollection();
     if (!collection) {
       Services.prompt.alert(
@@ -390,6 +453,10 @@ Zotero.AttacloneDedup = {
   },
 
   async scanLibrary(win) {
+    this._requireLibrary(win);
+    const libraryID = win.ZoteroPane.getSelectedLibraryID();
+    const library = Zotero.Libraries.get(libraryID);
+    if (!libraryID || !library) throw new Error("Select a single library before scanning");
     const ps = Services.prompt;
     const confirmed = ps.confirm(
       win,
@@ -398,8 +465,6 @@ Zotero.AttacloneDedup = {
     );
     if (!confirmed) return;
 
-    const libraryID = win.ZoteroPane.getSelectedLibraryID();
-    const library = Zotero.Libraries.get(libraryID);
     await library.waitForDataLoad("item");
     const items = (await Zotero.Items.getAll(libraryID, true)).filter((i) => i.isRegularItem());
 

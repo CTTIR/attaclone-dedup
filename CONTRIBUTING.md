@@ -17,7 +17,7 @@ Open an issue describing the use case. Keep the scope tight — the plugin delib
 
 ## Development
 
-The plugin is a bootstrapped Zotero 10.0.x extension; the deterministic XPI builder packages only runtime files.
+The plugin is a bootstrapped Zotero 10 and 11 extension. The deterministic XPI builder packages only runtime files.
 
 ```bash
 # Run safety checks and build without overwriting existing archives
@@ -39,5 +39,5 @@ To load an unpacked plugin in Zotero, point a file named `attaclone-dedup@r-hell
 
 1. Fork and create a topic branch.
 2. Make focused changes — one concern per PR.
-3. Test against a real Zotero 10.0.x installation with a non-trivial library before opening the PR.
+3. Test against a real Zotero 10 or 11 installation with a non-trivial library before opening the PR.
 4. Update `CHANGELOG.md` under the `Unreleased` heading.

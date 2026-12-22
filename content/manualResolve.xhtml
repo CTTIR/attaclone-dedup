@@ -9,8 +9,6 @@
   buttons="accept,cancel"
   buttonlabelaccept="Continue"
   buttonlabelcancel="Skip this item"
-  ondialogaccept="return DupResolve.onAccept();"
-  ondialogcancel="return DupResolve.onCancel();"
 >
   <linkset>
     <html:link rel="stylesheet" href="chrome://attaclone-dedup/content/manualResolve.css" />
@@ -33,7 +31,7 @@
       />
     </hbox>
     <description style="margin-top: 6px; color: #888; font-size: 0.9em;">
-      All copies are kept initially. Uncheck a copy only after review. With Dry run enabled, no changes occur; otherwise unchecked copies go to Trash. Notes and tags are not merged.
+      All copies are kept initially. Uncheck a copy only after review. With Dry run enabled, no changes occur; otherwise unchecked copies go to Trash. Keep annotated copies or transfer annotations to one keeper. Notes and tags stay with the original copy.
     </description>
   </vbox>
 </dialog>

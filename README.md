@@ -5,7 +5,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21889978.svg)](https://doi.org/10.5281/zenodo.21889978)
 
 A Zotero plugin for reviewing byte-identical PDF attachments within one parent
-item. Version **1.0.1 is an unpublished safety revision for Zotero 10.0.x**.
+item. Version **1.0.1 is an unpublished safety revision for Zotero 10 and 11**.
 New installations preview changes by default. Actual changes move attachments to
 Zotero Trash; permanent erase is no longer supported.
 
@@ -24,7 +24,7 @@ Zotero Trash; permanent erase is no longer supported.
 Automatic resolution is restricted to verified identical copies with no
 annotations, notes, or tags, with known matching storage modes and PDF types.
 Other verified groups open a manual dialog that
-initially keeps every copy. A transfer requires exactly one keeper. Notes and
+initially keeps every copy. To discard an annotated copy, select exactly one keeper and enable annotation transfer. Notes and
 tags are not merged; retain any attachment whose metadata you need.
 If rollback cannot reload cached items, further changes are blocked until Zotero
 restarts. Note references are checked across the library, including trashed notes.
@@ -49,9 +49,9 @@ destinations are protected. Previous archives are preserved.
 
 Install the resulting XPI through **Tools → Plugins → Install Plugin From File**
 in a disposable Zotero profile first. Review [the audit and validation record](docs/audit/2026-10-30.md)
-before using it on your main library. The revised source and tests do not by
-themselves establish that every live UI path works; live qualification is tracked
-separately. The declared maximum is the tested minor line, `10.0.*`.
+before using it on your main library. Linux desktop tests covered review controls,
+preview, Trash, restoration and annotation rollback on Zotero 10 and 11.
+Restoring a trashed source does not reverse an annotation transfer.
 
 ## First use
 
@@ -61,7 +61,7 @@ separately. The declared maximum is the tested minor line, `10.0.*`.
 3. Scan a small selection with **Check for duplicate attachments**. Review the
    warnings and the preview count; dry run does not even transfer annotations.
 4. For manual groups, all copies are kept initially. Choose removals explicitly.
-5. Disable dry run only when ready to move verified copies to Trash. Restore
+5. Disable dry run when ready. Each apply scan asks for confirmation before moving bare duplicates automatically. Restore
    mistaken removals from Trash; do not empty Trash before checking the results.
 
 Collection and whole-library scans are also available. Another scan cannot start
@@ -139,4 +139,4 @@ python3 tools/test_zotero.py --zotero /Applications/Zotero.app/Contents/MacOS/zo
 
 The output directory must be new. The runner checks packaged bytes against this checkout, creates a fresh profile and synthetic data directory, verifies those actual paths inside Zotero, exercises real database operations and addon lifecycle, then stops only its owned child process group. Existing/default profiles are refused. Logs, exact host version, source/artifact hashes and fixture results remain in the output directory. No release is created and normal tests never launch or install the plugin.
 
-Bundled Word/LibreOffice installers, automatic sync, connector server, update checks, streaming, translator updates and retraction checks are disabled in the disposable profile. Fixture provider responses are local; these settings are not an operating-system network sandbox. The launcher supports macOS and Linux; Linux requires a display such as a separately managed Xvfb session. Actual host support must be qualified on each target version; the local reference run used Zotero 10.0.9. Python/Node unit tests remain separate from this opt-in desktop check.
+Bundled Word/LibreOffice installers, automatic sync, connector server, update checks, streaming, translator updates and retraction checks are disabled in the disposable profile. Fixture provider responses are local; these settings are not an operating-system network sandbox. The launcher supports macOS and Linux; Linux requires a display such as a separately managed Xvfb session. Actual host support must be qualified on each target version; the Linux checks included Zotero 10.0.10 and 11.0. Python/Node unit tests remain separate from this opt-in desktop check.

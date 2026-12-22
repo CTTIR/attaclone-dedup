@@ -34,9 +34,9 @@ test('manual annotation merging requires exactly one keeper', () => {
   const alerts = [];
   const context = vm.createContext({ window: {}, document: {
     getElementById: () => ({ checked: true }),
-  }, ChromeUtils: { importESModule: () => ({ Services: {
+  }, Services: {
     prompt: { alert: (...args) => alerts.push(args) },
-  } }) } });
+  } });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../content/manualResolve.js'), 'utf8'), context);
   context.DupResolve.params = { members: [{ id: 1 }, { id: 2 }, { id: 3 }], result: null };
   context.DupResolve._collectKeepIDs = () => [1, 2];
@@ -53,11 +53,13 @@ test('manual dry-run dialog labels its preview and initially keeps every copy', 
   for (const id of ['dup-item-title', 'dup-list', 'dup-intro']) nodes.set(id, node());
   const context = vm.createContext({ window: { arguments: [{ dryRun: true,
     members: [{ id: 1 }, { id: 2 }] }] }, document: {
-    getElementById: id => nodes.get(id), createXULElement: node,
-  }, ChromeUtils: { importESModule: () => ({ Services: {} }) } });
+    getElementById: id => nodes.get(id), createXULElement: node, addEventListener() {},
+  }, Services: {} });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../content/manualResolve.js'), 'utf8'), context);
   context.DupResolve.onLoad();
   assert.match(nodes.get('dup-intro').textContent, /Dry run.*No attachments or annotations will change/);
   assert.deepEqual(Array.from(context.DupResolve._collectKeepIDs()), [1, 2]);
   assert.equal(nodes.get('dup-list').children.length, 2);
+  nodes.delete('keep-2');
+  assert.deepEqual(Array.from(context.DupResolve._collectKeepIDs()), []);
 });

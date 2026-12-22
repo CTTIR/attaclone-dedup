@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Restore the manual review controls and require consent before an apply scan.
+- Keep annotated copies unless explicitly transferring to a single keeper.
+- Preserve pending edits on validation failure and support retry after rollback.
+- Support Zotero 11, check the active second library tab in desktop tests, and
+  reject incomplete or unexpected XPI members before temporary installation.
+
 ### Maintenance integration (2026-11-03)
 - Preserve the Zotero 10 PDF/SHA-256 safety design while integrating compatible audit repairs.
 - Import IOUtils explicitly, release the scan lock after preference failures, and label manual dry-run previews.

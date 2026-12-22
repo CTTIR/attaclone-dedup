@@ -29,7 +29,31 @@ async function runFixture(Zotero, IOUtils, root, checks) {
     ok(groups.length===1 && groups[0].members.length===2, 'real SHA256 groups identical bytes and excludes equal-size different bytes');
     const keeper=attachments[0], duplicate=attachments[1];
     const selection={keepIDs:[keeper.id],deleteIDs:[duplicate.id]};
-    const preview=await D._resolveGroup(parent,groups[0],selection);
+    const win = Zotero.getMainWindow();
+    D._requireLibrary(win);
+    await win.ZoteroPane.itemsView.selectItems([parent.id]);
+    ok(win.ZoteroPane.getSelectedItems().some(row => row.id === parent.id), "active library tab selects parent");
+    for (const id of ["item", "collection", "tools"]) {
+      ok(win.document.getElementById("attaclone-dedup-" + id + "-menuitem"), id + " menu installed");
+    }
+    const params = { itemTitle: "Review", members: groups[0].members, dryRun: true, result: null };
+    const dialog = win.openDialog("chrome://attaclone-dedup/content/manualResolve.xhtml",
+      "fixture", "chrome,centerscreen,resizable=yes", params);
+    try {
+      const control = a => dialog.document.getElementById("keep-" + a.id);
+      for (let i = 0; i < 100 && !control(duplicate); i++) await Zotero.Promise.delay(50);
+      ok(control(keeper)?.checked && control(duplicate)?.checked, "real review dialog initially keeps both files");
+      ok(dialog.Services?.prompt && dialog.document.getElementById("dup-intro").textContent.includes("Dry run"),
+        "review dialog exposes validation and dry-run status");
+      control(duplicate).checked = false;
+      dialog.document.documentElement.acceptDialog();
+      ok(params.result?.keepIDs.length === 1 && params.result.keepIDs[0] === keeper.id
+        && params.result.deleteIDs.length === 1 && params.result.deleteIDs[0] === duplicate.id,
+        "accept event returns only the reviewed selection");
+    } finally {
+      if (!dialog.closed) dialog.close();
+    }
+    const preview=await D._resolveGroup(parent,groups[0],params.result);
     ok(preview.changed===0 && preview.planned===1 && !duplicate.deleted, 'default preview preserves actual database');
     const duplicatePath=await duplicate.getFilePathAsync();
     Zotero.Prefs.set(D.prefBranch+'dryRun',false,true);
@@ -38,6 +62,27 @@ async function runFixture(Zotero, IOUtils, root, checks) {
     ok(await IOUtils.exists(duplicatePath), 'Trash preserves attachment bytes');
     duplicate.deleted=false;await duplicate.saveTx();
     ok(!duplicate.deleted && await IOUtils.exists(duplicatePath), 'actual restore retains attachment identity and file');
+    const annotation = await Zotero.Annotations.saveFromJSON(duplicate, {
+      key: Zotero.DataObjectUtilities.generateKey(), type: "highlight", text: "Synthetic highlight",
+      color: "#ffd400", sortIndex: "00000|000000|00000", pageLabel: "1", comment: "Retain me",
+      position: { pageIndex: 0, rects: [[10, 10, 20, 20]] }
+    });
+    const [review] = await D._findDuplicateGroups(parent);
+    const transfer = { ...selection, mergeAnnotations: true };
+    const save = duplicate.save;
+    duplicate.save = async () => { throw new Error("Synthetic rollback"); };
+    let failed = false;
+    try { await D._resolveGroup(parent, review, transfer); }
+    catch (e) { failed = String(e).includes("Synthetic rollback"); }
+    finally { duplicate.save = save; }
+    ok(failed && !duplicate.hasChanged() && !duplicate.deleted && annotation.parentID === duplicate.id
+      && duplicate.getAnnotations(true).some(a => a.id === annotation.id),
+      "failed save rolls back native annotation transfer and restores caches");
+    const [retry] = await D._findDuplicateGroups(parent);
+    await D._resolveGroup(parent, retry, transfer);
+    await annotation.reload(null, true);
+    ok(duplicate.deleted && !keeper.deleted && annotation.parentID === keeper.id
+      && annotation.annotationComment === "Retain me", "annotation identity and content survive transfer");
     Zotero.Prefs.set(D.prefBranch+'dryRun',true,true);
 }
 function isReady(Zotero) { return Boolean(Zotero.AttacloneDedup); }

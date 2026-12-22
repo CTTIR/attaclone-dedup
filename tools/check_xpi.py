@@ -16,7 +16,7 @@ def main():
         if len(names) != len(set(names)) or set(names) != set(FILES):
             raise SystemExit("Unexpected, duplicate, or missing package files")
         for name in names:
-            if archive.read(name) != (ROOT / name).read_bytes():
+            if (ROOT / name).resolve() != ROOT / name or archive.read(name) != (ROOT / name).read_bytes():
                 raise SystemExit(f"Package/source mismatch: {name}")
         metadata = json.loads(archive.read("manifest.json"))
         print(f"Verified {metadata['name']} {metadata['version']}: {len(names)} source-matching runtime files")

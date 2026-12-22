@@ -1,15 +1,15 @@
 /* eslint-disable no-undef */
 // Logic for the manual duplicate-resolution dialog.
 
-const { Services } = ChromeUtils.importESModule(
-  "resource://gre/modules/Services.sys.mjs"
-);
-
 var DupResolve = {
   params: null,
 
   onLoad() {
     this.params = window.arguments[0];
+    document.addEventListener("dialogaccept", event => {
+      if (!this.onAccept()) event.preventDefault();
+    });
+    document.addEventListener("dialogcancel", () => this.onCancel());
     const doc = document;
 
     doc.getElementById("dup-item-title").textContent =
@@ -81,12 +81,14 @@ var DupResolve = {
     const keep = [];
     for (const m of this.params.members) {
       const cb = document.getElementById("keep-" + m.id);
-      if (cb && cb.checked) keep.push(m.id);
+      if (!cb || typeof cb.checked !== "boolean") return [];
+      if (cb.checked) keep.push(m.id);
     }
     return keep;
   },
 
   onAccept() {
+    this.params.result = null;
     const keepIDs = this._collectKeepIDs();
     if (keepIDs.length === 0) {
       Services.prompt.alert(
@@ -101,6 +103,11 @@ var DupResolve = {
       .filter((id) => !keepIDs.includes(id));
 
     const merge = document.getElementById("dup-merge-annotations").checked;
+    if (!merge && this.params.members.some(m => deleteIDs.includes(m.id) && m.annotationCount)) {
+      Services.prompt.alert(window, "Attaclone-dedup",
+        "Keep annotated copies or move their annotations to a single keeper.");
+      return false;
+    }
     if (merge && keepIDs.length !== 1) {
       Services.prompt.alert(window, "Attaclone-dedup", "Keep exactly one attachment to transfer annotations.");
       return false;

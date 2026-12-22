@@ -29,12 +29,13 @@ function fixture({ dryRun = true, annotations = false } = {}) {
       getAnnotations() { return this.annotations; }, getTags: () => [], getNote: () => "",
       isEditable: () => true, hasChanged: () => false,
       async save() { saves++; if (this.failSave) throw new Error("save failed"); },
-      async eraseTx() { erases++; }, async reload() {},
+      async eraseTx() { erases++; }, async reload() {}, _clearChanged() {},
     });
   }
   for (const attachment of records.values()) for (const annotation of attachment.annotations) {
     databaseAnnotationParents.set(annotation.id, annotation.parentID);
     annotation.reloads = 0;
+    annotation._clearChanged = () => {};
     annotation.reload = async function () { this.reloads++; this.parentID = databaseAnnotationParents.get(this.id); };
     annotationRecords.set(annotation.id, annotation);
   }

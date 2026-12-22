@@ -197,3 +197,70 @@ test("shutdown or enabling preview during annotation transfer rolls back before 
     assert.equal(f.counts().saves, 0);
   }
 });
+
+test("annotated removals require explicit transfer to a single keeper", async () => {
+  const f = fixture({ dryRun: false, annotations: true });
+  const [group] = await f.plugin._findDuplicateGroups(f.parent);
+  for (const mergeAnnotations of [false, "false"]) {
+    await assert.rejects(f.plugin._resolveGroup(f.parent, group,
+      { keepIDs: [1], deleteIDs: [2], mergeAnnotations }), /[Aa]nnotation/);
+  }
+  assert.equal(f.counts().transactions, 0);
+});
+
+test("transaction validation preserves new user edits and never reloads untouched items", async () => {
+  const f = fixture({ dryRun: false });
+  const [group] = await f.plugin._findDuplicateGroups(f.parent);
+  let reloads = 0;
+  for (const row of f.records.values()) row.reload = async () => { reloads++; };
+  const transaction = f.Zotero.DB.executeTransaction;
+  f.Zotero.DB.executeTransaction = op => {
+    f.records.get(1).hasChanged = () => true;
+    return transaction(op);
+  };
+  await assert.rejects(f.plugin._resolveGroup(f.parent, group, { keepIDs: [1], deleteIDs: [2] }), /pending/);
+  assert.equal(f.counts().saves, 0);
+  assert.equal(reloads, 0);
+});
+
+test("selection cannot change while hashing and self-deletion is impossible", async () => {
+  const f = fixture({ dryRun: false });
+  const [group] = await f.plugin._findDuplicateGroups(f.parent);
+  const selection = { keepIDs: [1], deleteIDs: [2] };
+  const run = f.plugin._resolveGroup(f.parent, group, selection);
+  selection.deleteIDs.push(1);
+  await run;
+  assert.equal(f.records.get(1).deleted, false);
+  assert.equal(f.records.get(2).deleted, true);
+});
+
+test("pending keeper edits during final hash block writes", async () => {
+  const f = fixture({ dryRun: false });
+  const [group] = await f.plugin._findDuplicateGroups(f.parent);
+  const compute = f.IOUtils.computeHexDigest;
+  f.IOUtils.computeHexDigest = async (...args) => {
+    if (f.counts().transactions && args[0] === "/copy2") f.records.get(1).hasChanged = () => true;
+    return compute(...args);
+  };
+  await assert.rejects(f.plugin._resolveGroup(f.parent, group, { keepIDs: [1], deleteIDs: [2] }), /pending/);
+  assert.equal(f.counts().saves, 0);
+});
+
+test("apply requires acknowledgement and cancellation leaves the library unchanged", async () => {
+  const f = fixture({ dryRun: false });
+  f.win.ZoteroPane.getSelectedItems = () => [f.parent];
+  f.plugin._confirmApply = () => false;
+  await f.plugin.scanSelectedItems(f.win);
+  assert.equal(f.counts().saves, 0);
+  assert.equal(f.plugin._running, false);
+});
+
+test("reader-only windows cannot accidentally scan another library", async () => {
+  const f = fixture({ dryRun: false });
+  f.win.ZoteroPane.libraryView = null;
+  await assert.rejects(f.plugin.scanLibrary(f.win), /library tab/);
+  f.win.ZoteroPane.libraryView = {};
+  f.win.Zotero_Tabs = { selectedType: "reader" };
+  await assert.rejects(f.plugin.scanCollection(f.win), /library tab/);
+  assert.equal(f.counts().saves, 0);
+});

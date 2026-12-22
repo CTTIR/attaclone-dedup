@@ -20,7 +20,7 @@ def package_bytes():
     with zipfile.ZipFile(stream, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name in sorted(FILES):
             path = ROOT / name
-            if not path.is_file() or path.is_symlink():
+            if not path.is_file() or path.resolve() != path:
                 raise ValueError(f"Missing or symlinked runtime file: {name}")
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED

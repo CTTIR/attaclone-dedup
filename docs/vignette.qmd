@@ -2,7 +2,7 @@
 title: "Safe duplicate review"
 ---
 
-Attaclone-dedup 1.0.1 targets Zotero 10.0.x. This safety revision remains
+Attaclone-dedup 1.0.1 targets Zotero 10 and 11. This safety revision remains
 unpublished. See [the validation record](audit/2026-10-30.md) for observed
 checks.
 
@@ -32,8 +32,8 @@ handling. Their links are not rewritten.
 ## Review enriched copies
 
 When a duplicate has annotations, notes, or tags, all copies are initially
-checked **Keep**. Uncheck a copy only after reviewing its metadata. For
-optional annotation transfer, exactly one copy must be selected for retention.
+checked **Keep**. Uncheck a copy only after reviewing its metadata. To discard an annotated copy,
+enable annotation transfer and select exactly one keeper.
 The native transaction moves annotation identities rather than cloning them
 and trashes sources only if the whole operation succeeds. Notes and tags are
 not transferred. Failed transactions reload attachments and annotation objects
@@ -44,7 +44,8 @@ applying. Changes since the scan cause refusal and require a fresh scan.
 
 ## Apply and recover
 
-After reviewing the preview, disable dry run and repeat the small scan. All
+After reviewing the preview, disable dry run and repeat the small scan.
+Confirm the apply prompt only when ready for automatic removal of bare copies. All
 removals go to Zotero Trash. Permanent erase is unsupported even if a legacy
 preference requested it. Inspect retained files and annotations before emptying
 Trash. Restore unwanted removals from Trash. Annotation transfers change their

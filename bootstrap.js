@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-// Bootstrapped extension entry points for Zotero 10.
+// Bootstrapped extension entry points for Zotero 10 and 11.
 
 var chromeHandle;
 

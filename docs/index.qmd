@@ -8,7 +8,7 @@ subtitle: "A Zotero plugin for detecting and managing duplicate file attachments
 ## What it does
 
 Attaclone-dedup reviews byte-identical PDF attachments within a single parent
-item. The unpublished 1.0.1 safety revision targets Zotero 10.0.x. New
+item. The unpublished 1.0.1 safety revision targets Zotero 10 and 11. New
 installations preview changes by default; applying a reviewed operation moves
 copies to Zotero Trash.
 
@@ -16,7 +16,7 @@ copies to Zotero Trash.
 
 - SHA-256 matching with no filename/size fallback.
 - Automatic handling only for verified bare copies after dry run is disabled.
-- Manual choices retain all copies initially; optional native annotation transfer
+- Manual choices retain all copies initially; discarding annotated copies requires transfer to a single keeper. Native transfer
   preserves identities in the same transaction as trashing the source.
 - Related/referenced PDFs, external annotations, and non-PDF attachments are kept.
 - Missing files, inspection errors, changed metadata and read-only libraries are
@@ -32,8 +32,8 @@ copies to Zotero Trash.
 
 ## Compatibility
 
-Declared target: Zotero 10.0–10.0.*. The audit record distinguishes automated
-checks from live qualification; this revision has not been published.
+Desktop tests on Linux covered Zotero 10 and 11, including the review dialog,
+Trash restoration, and annotation transfer after a simulated save failure.
 
 ## Archived citation
 
