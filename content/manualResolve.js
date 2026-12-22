@@ -49,8 +49,17 @@ var DupResolve = {
 
       row.appendChild(header);
 
+      // Show the descriptive metadata that may distinguish identical files.
+      for (const value of [m.title, m.url]) {
+        if (!value) continue;
+        const description = doc.createXULElement("description");
+        description.textContent = value;
+        description.style.overflowWrap = "anywhere";
+        row.appendChild(description);
+      }
+
       const detail = doc.createXULElement("description");
-      detail.style.color = "#555";
+      detail.style.color = "var(--fill-secondary, currentColor)";
       detail.style.fontSize = "0.9em";
       const sizeKB = m.size ? (m.size / 1024).toFixed(1) + " KB" : "unknown size";
       const annText =
@@ -67,7 +76,8 @@ var DupResolve = {
 
       if (m.path) {
         const pathDesc = doc.createXULElement("description");
-        pathDesc.style.color = "#999";
+        pathDesc.style.color = "var(--fill-secondary, currentColor)";
+        pathDesc.style.overflowWrap = "anywhere";
         pathDesc.style.fontSize = "0.8em";
         pathDesc.textContent = m.path;
         row.appendChild(pathDesc);

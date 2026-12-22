@@ -2,14 +2,14 @@
 title: "Safe duplicate review"
 ---
 
-Attaclone-dedup 1.0.1 targets Zotero 10 and 11. This safety revision remains
+Attaclone-dedup 1.0.2 targets Zotero 10 and 11. This safety revision remains
 unpublished. See [the validation record](audit/2026-10-30.md) for observed
 checks.
 
 ## Prepare
 
 Build using `python3 tools/build_xpi.py` and inspect the XPI with
-`python3 tools/check_xpi.py dist/attaclone-dedup-1.0.1.xpi`. Install in a disposable
+`python3 tools/check_xpi.py dist/attaclone-dedup-1.0.2.xpi`. Install in a disposable
 Zotero profile first. Back up the full data directory, including files in
 `storage/`, before real-library use. A database-only snapshot does not replace
 that backup.
@@ -31,8 +31,9 @@ handling. Their links are not rewritten.
 
 ## Review enriched copies
 
-When a duplicate has annotations, notes, or tags, all copies are initially
-checked **Keep**. Uncheck a copy only after reviewing its metadata. To discard an annotated copy,
+Different attachment titles or source addresses trigger review even if the PDF
+bytes match. The dialog shows both fields where present. All copies initially
+have **Keep** checked. Uncheck a copy only after reviewing its metadata. To discard an annotated copy,
 enable annotation transfer and select exactly one keeper.
 The native transaction moves annotation identities rather than cloning them
 and trashes sources only if the whole operation succeeds. Notes and tags are

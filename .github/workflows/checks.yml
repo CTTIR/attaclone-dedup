@@ -25,6 +25,6 @@ jobs:
       - name: Build and verify package
         run: |
           python3 tools/build_xpi.py
-          python3 tools/check_xpi.py dist/attaclone-dedup-1.0.1.xpi
+          python3 tools/check_xpi.py dist/attaclone-dedup-1.0.2.xpi
           python3 tools/build_xpi.py --output /tmp/attaclone-repeat.xpi
-          cmp dist/attaclone-dedup-1.0.1.xpi /tmp/attaclone-repeat.xpi
+          cmp dist/attaclone-dedup-1.0.2.xpi /tmp/attaclone-repeat.xpi

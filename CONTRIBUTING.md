@@ -24,7 +24,7 @@ The plugin is a bootstrapped Zotero 10 and 11 extension. The deterministic XPI b
 node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tools/build_xpi.py
-python3 tools/check_xpi.py dist/attaclone-dedup-1.0.1.xpi
+python3 tools/check_xpi.py dist/attaclone-dedup-1.0.2.xpi
 ```
 
 To load an unpacked plugin in Zotero, point a file named `attaclone-dedup@r-heller.github.io` (no extension) at the source folder and drop it into Zotero's `extensions/` profile directory. See the [Zotero plugin development docs](https://www.zotero.org/support/dev/client_coding/plugin_development) for details.

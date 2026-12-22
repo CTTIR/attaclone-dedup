@@ -133,6 +133,7 @@ Zotero.AttacloneDedup = {
       id: attachment.id, itemKey: attachment.key, libraryID: attachment.libraryID, parentID: attachment.parentID,
       ...file,
       filename: attachment.attachmentFilename || attachment.getDisplayTitle(),
+      title: attachment.getField("title") || "", url: attachment.getField("url") || "",
       contentType: attachment.attachmentContentType || "",
       dateAdded: attachment.dateAdded, dateModified: attachment.dateModified,
       annotationCount: annotations.length,
@@ -171,6 +172,7 @@ Zotero.AttacloneDedup = {
       && Number.isInteger(first.linkMode) && first.linkMode >= 0
       && group.members.every((m) => m.key === group.key && m.annotationCount === 0
         && !m.hasNote && m.tagCount === 0 && m.size === first.size
+        && m.title === first.title && m.url === first.url
         && m.contentType === "application/pdf" && m.linkMode === first.linkMode);
   },
 
@@ -205,7 +207,7 @@ Zotero.AttacloneDedup = {
       if (!attachment) throw new Error("Attachment was removed after the scan");
       this._assertEditable(attachment);
       const current = await this._attachmentMeta(attachment);
-      for (const field of ["itemKey", "filename", "dateAdded", "libraryID", "parentID", "key", "path", "size", "lastModified",
+      for (const field of ["itemKey", "filename", "title", "url", "dateAdded", "libraryID", "parentID", "key", "path", "size", "lastModified",
         "dateModified", "note", "linkMode", "contentType"]) {
         if (current[field] !== previous[field]) throw new Error(`Attachment ${previous.id} changed: ${field}`);
       }
@@ -230,6 +232,8 @@ Zotero.AttacloneDedup = {
     const state = annotations.map(a => [a.id, a.dateModified, a.deleted]).sort((a, b) => a[0] - b[0]);
     if (current.key !== previous.itemKey || current.libraryID !== item.libraryID
         || current.parentID !== item.id || current.dateModified !== previous.dateModified
+        || (current.getField("title") || "") !== previous.title
+        || (current.getField("url") || "") !== previous.url
         || annotations.some(a => a.hasChanged() || a.annotationIsExternal)
         || JSON.stringify(state) !== JSON.stringify(previous.annotationState)) {
       throw new Error("Attachment or annotations changed after review");

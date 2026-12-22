@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Candidate 1.0.2 shows PDF titles and source URLs during review. Differing
+  values require a choice and edits invalidate the reviewed selection.
+
 - Restore the manual review controls and require consent before an apply scan.
 - Keep annotated copies unless explicitly transferring to a single keeper.
 - Preserve pending edits on validation failure and support retry after rollback.

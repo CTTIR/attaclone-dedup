@@ -5,7 +5,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21889978.svg)](https://doi.org/10.5281/zenodo.21889978)
 
 A Zotero plugin for reviewing byte-identical PDF attachments within one parent
-item. Version **1.0.1 is an unpublished safety revision for Zotero 10 and 11**.
+item. Version **1.0.2 is an unpublished safety revision for Zotero 10 and 11**.
 New installations preview changes by default. Actual changes move attachments to
 Zotero Trash; permanent erase is no longer supported.
 
@@ -22,7 +22,9 @@ Zotero Trash; permanent erase is no longer supported.
   are kept. Other file types, including multi-file HTML snapshots, are excluded.
 
 Automatic resolution is restricted to verified identical copies with no
-annotations, notes, or tags, with known matching storage modes and PDF types.
+annotations, notes, or tags. Storage mode, PDF type, attachment title and
+source URL must match. The review dialog shows titles and source addresses
+alongside filenames, including when the file contents are identical.
 Other verified groups open a manual dialog that
 initially keeps every copy. To discard an annotated copy, select exactly one keeper and enable annotation transfer. Notes and
 tags are not merged; retain any attachment whose metadata you need.
@@ -38,7 +40,7 @@ for package and regression checks:
 node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tools/build_xpi.py
-python3 tools/check_xpi.py dist/attaclone-dedup-1.0.1.xpi
+python3 tools/check_xpi.py dist/attaclone-dedup-1.0.2.xpi
 ```
 
 The builder uses an explicit runtime-file list, fixed ZIP metadata, and refuses

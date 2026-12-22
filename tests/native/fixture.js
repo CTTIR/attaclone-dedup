@@ -25,8 +25,12 @@ async function runFixture(Zotero, IOUtils, root, checks) {
       await IOUtils.writeUTF8(file,pdf(i===2?201:200));
       const a=await Zotero.Attachments.importFromFile({file,parentItemID:parent.id,contentType:'application/pdf'});attachments.push(a);
     }
+    attachments[1].setField("title", "Reviewed PDF title");
+    attachments[1].setField("url", "https://example.invalid/reviewed.pdf");
+    await attachments[1].saveTx();
     const groups=await D._findDuplicateGroups(parent);
     ok(groups.length===1 && groups[0].members.length===2, 'real SHA256 groups identical bytes and excludes equal-size different bytes');
+    ok(!D._canAutoResolve(groups[0]), "distinct PDF titles and source addresses require review");
     const keeper=attachments[0], duplicate=attachments[1];
     const selection={keepIDs:[keeper.id],deleteIDs:[duplicate.id]};
     const win = Zotero.getMainWindow();
@@ -45,6 +49,9 @@ async function runFixture(Zotero, IOUtils, root, checks) {
       ok(control(keeper)?.checked && control(duplicate)?.checked, "real review dialog initially keeps both files");
       ok(dialog.Services?.prompt && dialog.document.getElementById("dup-intro").textContent.includes("Dry run"),
         "review dialog exposes validation and dry-run status");
+      const text = dialog.document.getElementById("dup-list").textContent;
+      ok(text.includes("Reviewed PDF title") && text.includes("https://example.invalid/reviewed.pdf"),
+        "review dialog shows the title and source address");
       control(duplicate).checked = false;
       dialog.document.documentElement.acceptDialog();
       ok(params.result?.keepIDs.length === 1 && params.result.keepIDs[0] === keeper.id

@@ -86,3 +86,32 @@ test('undefined dry-run preference stays nonmutating without initialization', as
   assert.equal(summary.autoResolved, 0);
   assert.deepEqual(f.counts(), { saves: 0, moves: 0, erases: 0, transactions: 0 });
 });
+
+test('distinct attachment titles and source URLs require review even for identical PDFs', async () => {
+  for (const field of ['title', 'url']) {
+    const f = fixture({ dryRun: false });
+    f.records.get(2).getField = key => key === field ? 'reviewed value' : '';
+    f.win.openDialog = (_url, _name, _flags, params) => {
+      assert.equal(params.members[1][field], 'reviewed value');
+      params.result = { skip: true };
+    };
+    const summary = await f.plugin.processItems([f.parent], f.win);
+    assert.equal(summary.manualQueued, 1);
+    assert.equal(summary.failed, 0);
+    assert.equal(f.counts().saves, 0);
+  }
+});
+
+test('matching titles and URLs allow preview while same-second edits invalidate it', async () => {
+  for (const field of ['title', 'url']) {
+    const f = fixture({ dryRun: false });
+    const data = {title: 'PDF', url: 'https://example.org/a.pdf'};
+    for (const a of f.records.values()) a.getField = key => data[key];
+    const [group] = await f.plugin._findDuplicateGroups(f.parent);
+    assert.ok(f.plugin._canAutoResolve(group));
+    data[field] += ' changed';
+    await assert.rejects(f.plugin._resolveGroup(f.parent, group,
+      {keepIDs: [1], deleteIDs: [2]}), /changed/);
+    assert.equal(f.counts().saves, 0);
+  }
+});

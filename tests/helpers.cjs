@@ -24,7 +24,7 @@ function fixture({ dryRun = true, annotations = false } = {}) {
       annotations: id === 2 && annotations ? [{ id: 100, parentID: 2, key: "KEEPKEY1",
         dateModified: "2026-01-01", deleted: false, hasChanged: () => false }] : [],
       loadAllData: async () => {}, isFileAttachment: () => true, isPDFAttachment: () => true, isRegularItem: () => false,
-      getRelations: () => ({}),
+      getField: () => "", getRelations: () => ({}),
       getFilePathAsync: async () => `/copy${id}`,
       getAnnotations() { return this.annotations; }, getTags: () => [], getNote: () => "",
       isEditable: () => true, hasChanged: () => false,

@@ -3,6 +3,25 @@ function startup() {
   // Do not hold addon startup open while database notifications await the UI.
   setTimeout(() => runFixtureGate().catch(error => Zotero.logError(error)), 0);
 }
+// On a cold start uiReadyPromise can resolve before the collection tree
+// replaces its placeholder. Row zero is a valid personal library.
+async function selectFixtureLibrary(pane, libraryID) {
+  for (let i = 0; i < 100; i++) {
+    const tree = pane.collectionsView;
+    if (typeof tree?.getRowIndexByID === "function" && typeof tree.selectLibrary === "function"
+        && typeof pane.itemsView?.waitForLoad === "function") {
+      const row = tree.getRowIndexByID("L" + libraryID);
+      if (Number.isInteger(row) && row >= 0) {
+        if (await tree.selectLibrary(libraryID) !== true) break;
+        await pane.itemsView.waitForLoad();
+        return;
+      }
+    }
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error("Synthetic library did not become selectable in the native UI");
+}
+
 async function runFixtureGate() {
   await Zotero.initializationPromise;
   await Zotero.uiReadyPromise;
@@ -13,15 +32,11 @@ async function runFixtureGate() {
     if (evidence.profile !== settings.profile || evidence.data !== settings.data) {
       throw new Error('Refusing fixture outside the expected disposable profile/data directory');
     }
+    // Wait for bundled styles and translators before testing or closing the database.
+    await Zotero.Schema.schemaUpdatePromise;
     const pane = Zotero.getMainWindow().ZoteroPane;
     const libraryID = Zotero.Libraries.userLibraryID;
-    for (let i=0; i<100 && pane.collectionsView.getRowIndexByID('L'+libraryID) === false; i++) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-    }
-    if (await pane.collectionsView.selectLibrary(libraryID) !== true) {
-      throw new Error('Synthetic library did not become selectable in the native UI');
-    }
-    await pane.itemsView.waitForLoad();
+    await selectFixtureLibrary(pane, libraryID);
     if (parseInt(Zotero.version, 10) >= 11) {
       const first = pane.libraryView;
       pane.newLibraryTab();
