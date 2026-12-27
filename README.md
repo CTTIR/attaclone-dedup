@@ -5,29 +5,35 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21889978.svg)](https://doi.org/10.5281/zenodo.21889978)
 
 A Zotero plugin for reviewing byte-identical PDF attachments within one parent
-item. Version **1.0.2 is an unpublished safety revision for Zotero 10 and 11**.
+item. Version **1.0.3 is an unpublished safety revision for Zotero 10 and 11**.
 New installations preview changes by default. Actual changes move attachments to
 Zotero Trash; permanent erase is no longer supported.
 
 ## What it checks
 
-- SHA-256 of existing, nonempty files; names and file sizes alone never establish
-  a duplicate. Missing files and failed metadata/hash reads are reported and kept.
+- For parents with at least two PDF candidates, SHA-256 of existing, nonempty
+  files. Names and file sizes alone never establish a duplicate. Failed reads
+  are reported and the affected copies are kept.
 - Annotations (including trashed annotations), notes, tags, current permissions,
   pending edits, and parent/library identity before changing anything.
 - Current file content and metadata again when applying a reviewed selection.
 - Native annotation transfer and trash operations in one Zotero transaction.
-  A failed transfer/save rolls back; annotation keys are preserved.
+  Before trashing a source, the plugin checks that no annotations remain on it
+  and that every transferred annotation belongs to the keeper in both the
+  database and the cache. An incomplete transfer triggers rollback.
 - PDFs with incoming/outgoing relations, note references, or external annotations
   are kept. Other file types, including multi-file HTML snapshots, are excluded.
 
-Automatic resolution is restricted to verified identical copies with no
-annotations, notes, or tags. Storage mode, PDF type, attachment title and
-source URL must match. The review dialog shows titles and source addresses
-alongside filenames, including when the file contents are identical.
-Other verified groups open a manual dialog that
-initially keeps every copy. To discard an annotated copy, select exactly one keeper and enable annotation transfer. Notes and
-tags are not merged; retain any attachment whose metadata you need.
+Automatic resolution is restricted to verified identical PDFs in Zotero storage
+with no annotations, notes or tags. Import mode, attachment title, source URL
+and access date must match. **Linked files always require review**, even when
+two distinct paths currently point to identical files.
+
+The review dialog shows the storage mode and path, title, source URL and
+access date when available. It initially keeps every copy. To discard an
+annotated copy, select exactly one keeper and enable annotation transfer.
+Notes and tags stay with their original attachments. Retain any copy whose
+metadata you need.
 If rollback cannot reload cached items, further changes are blocked until Zotero
 restarts. Note references are checked across the library, including trashed notes.
 
@@ -40,7 +46,7 @@ for package and regression checks:
 node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tools/build_xpi.py
-python3 tools/check_xpi.py dist/attaclone-dedup-1.0.2.xpi
+python3 tools/check_xpi.py dist/attaclone-dedup-1.0.3.xpi
 ```
 
 The builder uses an explicit runtime-file list, fixed ZIP metadata, and refuses
@@ -139,6 +145,6 @@ python3 tools/test_zotero.py --zotero /Applications/Zotero.app/Contents/MacOS/zo
   --xpi /absolute/path/to/the-built-plugin.xpi --output /tmp/new-plugin-evidence
 ```
 
-The output directory must be new. The runner checks packaged bytes against this checkout, creates a fresh profile and synthetic data directory, verifies those actual paths inside Zotero, exercises real database operations and addon lifecycle, then stops only its owned child process group. Existing/default profiles are refused. Logs, exact host version, source/artifact hashes and fixture results remain in the output directory. No release is created and normal tests never launch or install the plugin.
+On macOS, close Zotero first and run one native check at a time. All profiles share a temporary directory. The output directory must be new. The runner checks packaged bytes against this checkout, creates a fresh profile and synthetic data directory, verifies those actual paths inside Zotero, exercises real database operations and addon lifecycle, then verifies clean shutdown and SQLite integrity. Forced cleanup is limited to the child process group it started. Existing/default profiles are refused. Logs, exact host version, source/artifact hashes and fixture results remain in the output directory. No release is created and normal tests never launch or install the plugin.
 
 Bundled Word/LibreOffice installers, automatic sync, connector server, update checks, streaming, translator updates and retraction checks are disabled in the disposable profile. Fixture provider responses are local; these settings are not an operating-system network sandbox. The launcher supports macOS and Linux; Linux requires a display such as a separately managed Xvfb session. Actual host support must be qualified on each target version; the Linux checks included Zotero 10.0.10 and 11.0. Python/Node unit tests remain separate from this opt-in desktop check.

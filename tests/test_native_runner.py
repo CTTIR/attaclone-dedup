@@ -1,5 +1,8 @@
 """Safety boundaries of the opt-in native host launcher; never starts Zotero."""
 import argparse
+from contextlib import closing, nullcontext
+import json
+import sqlite3
 import io
 import warnings
 import zipfile
@@ -128,6 +131,85 @@ class NativeRunnerTests(unittest.TestCase):
         finally:
             if owned.poll() is None:
                 owned.kill(); owned.wait()
+
+    @unittest.skipUnless(os.name == "posix", "POSIX file locks")
+    def test_macos_rejects_live_hosts_and_overlapping_runners(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(runner.sys, "platform", "darwin"), \
+                patch.object(runner.subprocess, "check_output", return_value=directory), \
+                patch.object(runner.subprocess, "run") as probe:
+            for status, error in [(0, "already running"), (2, "Could not check")]:
+                probe.return_value.returncode = status
+                with self.assertRaisesRegex(RuntimeError, error), runner.host_guard():
+                    self.fail("overlap was allowed")
+            probe.return_value.returncode = 1
+            with runner.host_guard():
+                with self.assertRaisesRegex(RuntimeError, "Another native"), runner.host_guard():
+                    self.fail("second runner acquired the same lock")
+            with runner.host_guard():
+                pass  # The first context released its lock.
+
+    def simulate_exit(self, status, *, language="de", version="2", db="valid"):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            xpi = root / "example.xpi"
+            xpi.write_bytes(b"fixture")
+            manifest = {"applications": {"zotero": {"id": "test@example.invalid"}}, "version": "2"}
+            output = root / "check"
+            args = argparse.Namespace(timeout=10, locale="de-DE", zotero=sys.executable,
+                                      xpi=xpi, output=output)
+            def finish(timeout):
+                data = output / "data"
+                if db != "missing":
+                    with closing(sqlite3.connect(data / "zotero.sqlite")) as connection:
+                        connection.executescript("""
+                            CREATE TABLE items (itemID INTEGER PRIMARY KEY);
+                            CREATE TABLE links (itemID INTEGER REFERENCES items(itemID));
+                        """)
+                        if db == "orphan":
+                            connection.executescript("PRAGMA foreign_keys=OFF; INSERT INTO links VALUES (1);")
+                result = dict(profile=str(output / "profile"), data=str(data), version="10.0",
+                              checks=["loaded"], passed=True, locale=language, pluginVersion=version)
+                (output / "result.json").write_text(json.dumps(result))
+                if status is None:
+                    raise subprocess.TimeoutExpired("zotero", timeout)
+                return status
+
+            with patch.object(runner, "host_guard", return_value=nullcontext()), \
+                    patch.object(runner, "validate_artifact", return_value=manifest), \
+                    patch.object(runner.subprocess, "Popen") as start, \
+                    patch.object(runner, "stop_owned") as stop:
+                child = start.return_value
+                child.pid = 1234
+                child.poll.return_value = status
+                child.wait.side_effect = finish
+                try:
+                    with patch("builtins.print"):
+                        runner.run(args)
+                finally:
+                    self.assertEqual(stop.call_count, int(status is None))
+                    receipt = json.loads((output / "receipt.json").read_text())
+                    if sys.exc_info()[0]:
+                        self.assertFalse(receipt.get("passed"))
+                return receipt
+
+    def test_native_pass_requires_clean_exit_and_consistent_database(self):
+        receipt = self.simulate_exit(0)
+        self.assertTrue(receipt["passed"])
+        self.assertEqual(receipt["owned_process_exit"], 0)
+        self.assertEqual(receipt["host_locale"], "de")
+        self.assertEqual(receipt["database_checks"], ["quick_check", "foreign_key_check"])
+
+    def test_positive_fixture_cannot_mask_host_failure(self):
+        for status, message in [(-15, "status -15"), (1, "status 1"), (None, "timed out")]:
+            with self.subTest(status=status), self.assertRaisesRegex(RuntimeError, message):
+                self.simulate_exit(status)
+
+    def test_wrong_version_language_or_database_fails(self):
+        for options, message in [({"language": "en-US"}, "language"), ({"version": "1"}, "version"),
+                                 ({"db": "orphan"}, "foreign key"), ({"db": "missing"}, "Missing")]:
+            with self.subTest(options=options), self.assertRaisesRegex(RuntimeError, message):
+                self.simulate_exit(0, **options)
 
     def test_validation_does_not_create_a_new_output_directory(self):
         with tempfile.TemporaryDirectory() as directory:

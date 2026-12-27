@@ -2,14 +2,14 @@
 title: "Safe duplicate review"
 ---
 
-Attaclone-dedup 1.0.2 targets Zotero 10 and 11. This safety revision remains
+Attaclone-dedup 1.0.3 targets Zotero 10 and 11. This safety revision remains
 unpublished. See [the validation record](audit/2026-10-30.md) for observed
 checks.
 
 ## Prepare
 
 Build using `python3 tools/build_xpi.py` and inspect the XPI with
-`python3 tools/check_xpi.py dist/attaclone-dedup-1.0.2.xpi`. Install in a disposable
+`python3 tools/check_xpi.py dist/attaclone-dedup-1.0.3.xpi`. Install in a disposable
 Zotero profile first. Back up the full data directory, including files in
 `storage/`, before real-library use. A database-only snapshot does not replace
 that backup.
@@ -20,7 +20,8 @@ Enable **Dry run** in Zotero settings. This is the default for a new installatio
 previous saved values are retained. Select regular items, then use the item
 context menu's **Check for duplicate attachments** command.
 
-PDF files are grouped only if their SHA-256 checksums match. Failed hashes,
+Parents with fewer than two PDFs need no file reads or note searches.
+For other parents, PDF files are grouped only if their SHA-256 checksums match. Failed hashes,
 missing files, empty files, and inspection errors keep every affected
 attachment and appear in the warning summary. Bare duplicates can be resolved
 automatically only after dry run is disabled; the first preview never moves
@@ -31,12 +32,16 @@ handling. Their links are not rewritten.
 
 ## Review enriched copies
 
-Different attachment titles or source addresses trigger review even if the PDF
-bytes match. The dialog shows both fields where present. All copies initially
+Automatic handling requires the same import mode in Zotero storage.
+Linked files always require review. Check each path carefully, as two files
+can have identical contents today and change independently later.
+Different titles, source addresses or access dates also trigger review.
+The dialog shows these fields where present. All copies initially
 have **Keep** checked. Uncheck a copy only after reviewing its metadata. To discard an annotated copy,
 enable annotation transfer and select exactly one keeper.
-The native transaction moves annotation identities rather than cloning them
-and trashes sources only if the whole operation succeeds. Notes and tags are
+The native transaction preserves annotation IDs. Before moving a source to
+Trash, the plugin checks that no annotation remains on it and verifies each
+transfer in both the database and Zotero's cache. Notes and tags are
 not transferred. Failed transactions reload attachments and annotation objects
 from the database; if recovery fails, restart Zotero before continuing.
 

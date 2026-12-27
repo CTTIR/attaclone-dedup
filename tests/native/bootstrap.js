@@ -26,7 +26,7 @@ async function runFixtureGate() {
   await Zotero.initializationPromise;
   await Zotero.uiReadyPromise;
   const evidence = {profile: Services.dirsvc.get('ProfD', Components.interfaces.nsIFile).path,
-    data: Zotero.DataDirectory.dir, version: Zotero.version, checks: [], passed: false};
+    data: Zotero.DataDirectory.dir, version: Zotero.version, locale: Zotero.locale, checks: [], passed: false};
   let addon;
   try {
     if (evidence.profile !== settings.profile || evidence.data !== settings.data) {
@@ -53,7 +53,10 @@ async function runFixtureGate() {
     const file = Components.classes['@mozilla.org/file/local;1'].createInstance(Components.interfaces.nsIFile);
     file.initWithPath(settings.artifact);
     addon = await AddonManager.installTemporaryAddon(file);
-    if (addon.id !== settings.pluginID || !addon.isActive) throw new Error('Expected addon did not activate');
+    evidence.pluginVersion = addon.version;
+    if (addon.id !== settings.pluginID || addon.version !== settings.pluginVersion || !addon.isActive) {
+      throw new Error('Expected addon version did not activate');
+    }
     const scope = {};
     Services.scriptloader.loadSubScript(settings.fixture, scope);
     for (let i=0; i<100 && !scope.isReady(Zotero); i++) await new Promise(resolve => setTimeout(resolve, 100));
@@ -73,6 +76,10 @@ async function runFixtureGate() {
     if (addon) { try { await addon.uninstall(); } catch(error) { evidence.cleanupError = String(error); } }
     await IOUtils.writeUTF8(settings.result + ".tmp", JSON.stringify(evidence, null, 2));
     await IOUtils.move(settings.result + ".tmp", settings.result, {noOverwrite:true});
+    // Let Zotero flush the database and shut down its own services.
+    if (evidence.profile === settings.profile && evidence.data === settings.data) {
+      setTimeout(() => Services.startup.quit(Components.interfaces.nsIAppStartup.eAttemptQuit), 350);
+    }
   }
 }
 function install() {}

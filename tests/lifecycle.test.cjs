@@ -52,7 +52,8 @@ test('manual dry-run dialog labels its preview and initially keeps every copy', 
     appendChild(child) { this.children.push(child); if (child.id) nodes.set(child.id, child); } });
   for (const id of ['dup-item-title', 'dup-list', 'dup-intro']) nodes.set(id, node());
   const context = vm.createContext({ window: { arguments: [{ dryRun: true,
-    members: [{ id: 1 }, { id: 2 }] }] }, document: {
+    members: [{ id: 1, stored: true, path: '/copy1' },
+      { id: 2, linked: true, path: '/copy2', accessDate: '2026-12-01' }] }] }, document: {
     getElementById: id => nodes.get(id), createXULElement: node, addEventListener() {},
   }, Services: {} });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../content/manualResolve.js'), 'utf8'), context);
@@ -60,6 +61,10 @@ test('manual dry-run dialog labels its preview and initially keeps every copy', 
   assert.match(nodes.get('dup-intro').textContent, /Dry run.*No attachments or annotations will change/);
   assert.deepEqual(Array.from(context.DupResolve._collectKeepIDs()), [1, 2]);
   assert.equal(nodes.get('dup-list').children.length, 2);
+  const rows = nodes.get('dup-list').children.map(row => row.children.map(child => child.textContent));
+  assert.ok(rows[0].includes('Stored file: /copy1'));
+  assert.ok(rows[1].includes('Linked file: /copy2'));
+  assert.ok(rows[1].includes('Accessed 2026-12-01'));
   nodes.delete('keep-2');
   assert.deepEqual(Array.from(context.DupResolve._collectKeepIDs()), []);
 });

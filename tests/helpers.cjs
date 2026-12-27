@@ -13,7 +13,7 @@ function fixture({ dryRun = true, annotations = false } = {}) {
   let saves = 0, moves = 0, erases = 0, transactions = 0;
   const parent = {
     id: 10, libraryID: 1, deleted: false, isRegularItem: () => true,
-    loadAllData: async () => {}, getAttachments: () => [1, 2],
+    getAttachments: () => [1, 2],
     isEditable: () => true, hasChanged: () => false, getDisplayTitle: () => "Example",
   };
   for (const id of [1, 2]) {
@@ -23,7 +23,7 @@ function fixture({ dryRun = true, annotations = false } = {}) {
       dateAdded: `2026-01-0${id} 12:00:00`, dateModified: "2026-01-03 12:00:00",
       annotations: id === 2 && annotations ? [{ id: 100, parentID: 2, key: "KEEPKEY1",
         dateModified: "2026-01-01", deleted: false, hasChanged: () => false }] : [],
-      loadAllData: async () => {}, isFileAttachment: () => true, isPDFAttachment: () => true, isRegularItem: () => false,
+      isFileAttachment: () => true, isPDFAttachment: () => true, isRegularItem: () => false,
       getField: () => "", getRelations: () => ({}),
       getFilePathAsync: async () => `/copy${id}`,
       getAnnotations() { return this.annotations; }, getTags: () => [], getNote: () => "",
@@ -41,11 +41,13 @@ function fixture({ dryRun = true, annotations = false } = {}) {
   }
   const library = { editable: true, filesEditable: true, waitForDataLoad: async () => {} };
   const Zotero = {
+    Attachments: { LINK_MODE_IMPORTED_FILE: 0, LINK_MODE_IMPORTED_URL: 1, LINK_MODE_LINKED_FILE: 2 },
     Prefs: { get: (key) => prefs[key.split(".").pop()], set: (key, value) => { prefs[key.split(".").pop()] = value; } },
     Libraries: { get: () => library },
     URI: { getItemURI: attachment => "https://zotero.org/users/1/items/" + attachment.key },
     Relations: { getByObject: async () => [] },
     Items: {
+      async loadDataTypes() {},
       get(id) { assert.equal(typeof id, "number", "Items.get requires IDs"); return records.get(id) || annotationRecords.get(id); },
       getAll: async () => [parent],
       async moveChildItems(from, to) {
@@ -59,7 +61,11 @@ function fixture({ dryRun = true, annotations = false } = {}) {
       },
     },
     DB: {
-      valueQueryAsync: async (_sql, params) => noteLinks.has(params[1]) ? 50 : null,
+      valueQueryAsync: async (sql, params) => sql.includes("itemAnnotations")
+        ? [...databaseAnnotationParents].find(([, parentID]) => parentID === params[0])?.[0]
+        : noteLinks.has(params[1]) ? 50 : null,
+      columnQueryAsync: async (_sql, params) => [...databaseAnnotationParents]
+        .filter(([, parentID]) => parentID === params[0]).map(([id]) => id),
       async executeTransaction(operation) {
         transactions++;
         const annotationSnapshot = new Map(databaseAnnotationParents);

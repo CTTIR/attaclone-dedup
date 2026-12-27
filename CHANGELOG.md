@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Candidate 1.0.3 requires review for linked files, unrecognized storage
+  modes and differing access dates. The dialog identifies storage and shows
+  access dates. Revalidation covers changes to paths, tags and notes during
+  the last file read.
+- Preserve pending edits by loading only missing data. Skip file reads and
+  note searches for parents with fewer than two PDF candidates.
+- Verify persisted and cached annotation parents before trashing a source.
+  Roll back incomplete transfers, including those involving trashed annotations.
+
 - Candidate 1.0.2 shows PDF titles and source URLs during review. Differing
   values require a choice and edits invalidate the reviewed selection.
 

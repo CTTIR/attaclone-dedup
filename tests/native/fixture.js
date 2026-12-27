@@ -27,6 +27,7 @@ async function runFixture(Zotero, IOUtils, root, checks) {
     }
     attachments[1].setField("title", "Reviewed PDF title");
     attachments[1].setField("url", "https://example.invalid/reviewed.pdf");
+    attachments[1].setField("accessDate", "2026-12-01");
     await attachments[1].saveTx();
     const groups=await D._findDuplicateGroups(parent);
     ok(groups.length===1 && groups[0].members.length===2, 'real SHA256 groups identical bytes and excludes equal-size different bytes');
@@ -52,6 +53,8 @@ async function runFixture(Zotero, IOUtils, root, checks) {
       const text = dialog.document.getElementById("dup-list").textContent;
       ok(text.includes("Reviewed PDF title") && text.includes("https://example.invalid/reviewed.pdf"),
         "review dialog shows the title and source address");
+      ok(text.includes("Accessed 2026-12-01") && text.includes("Stored file"),
+        "review dialog displays access date and storage mode");
       control(duplicate).checked = false;
       dialog.document.documentElement.acceptDialog();
       ok(params.result?.keepIDs.length === 1 && params.result.keepIDs[0] === keeper.id
@@ -91,6 +94,35 @@ async function runFixture(Zotero, IOUtils, root, checks) {
     ok(duplicate.deleted && !keeper.deleted && annotation.parentID === keeper.id
       && annotation.annotationComment === "Retain me", "annotation identity and content survive transfer");
     Zotero.Prefs.set(D.prefBranch+'dryRun',true,true);
+    const linkedParent = await item("Synthetic linked files " + stamp);
+    const link = i => Zotero.Attachments.linkFromFile({
+      file: root + "/synthetic-" + stamp + "-" + i + ".pdf",
+      title: "Matching PDF", parentItemID: linkedParent.id, contentType: "application/pdf"
+    });
+    const left = await link(0);
+    let reads = 0;
+    const key = D._attachmentKey;
+    D._attachmentKey = async function (file) { reads++; return key.call(this, file); };
+    try {
+      ok(!(await D._findDuplicateGroups(linkedParent)).length && reads === 0,
+        "a single linked PDF needs no digest");
+    } finally { D._attachmentKey = key; }
+    const right = await link(1);
+    const [linked] = await D._findDuplicateGroups(linkedParent);
+    ok(linked?.members.length === 2 && linked.members.every(m => !m.stored && m.linked)
+      && linked.members[0].title === linked.members[1].title
+      && linked.members[0].path !== linked.members[1].path && !D._canAutoResolve(linked),
+      "matching linked PDFs at distinct paths require manual review");
+    for (const edited of [linkedParent, right]) {
+      edited.setField("title", "Unsaved title " + stamp);
+      let blocked = false;
+      try { await D._findDuplicateGroups(linkedParent); }
+      catch (error) { blocked = String(error).includes("pending edits"); }
+      ok(blocked && edited.hasChanged() && edited.getField("title") === "Unsaved title " + stamp
+        && !left.deleted && !right.deleted, "scan preserves pending edits on " +
+          (edited === linkedParent ? "the parent" : "a linked attachment"));
+      await edited.saveTx();
+    }
 }
 function isReady(Zotero) { return Boolean(Zotero.AttacloneDedup); }
 function isStopped(Zotero) { return !Zotero.AttacloneDedup; }

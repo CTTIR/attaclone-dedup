@@ -1,5 +1,6 @@
 """Opt-in native Zotero checks in a new, disposable profile and data directory."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import io
 import json
@@ -8,9 +9,9 @@ import os
 from pathlib import Path
 import runpy
 import signal
+import sqlite3
 import subprocess
 import sys
-import time
 import zipfile
 
 REPO = Path(__file__).resolve().parents[1]
@@ -73,8 +74,39 @@ def validate_artifact(payload):
         return manifest
 
 
+@contextmanager
+def host_guard():
+    # On macOS Zotero uses the same system temp subdirectory for all profiles
+    # and removes it on exit, even with separate TMPDIR values. Serialize our
+    # three runners and refuse to overlap an already running desktop instance.
+    if sys.platform != "darwin":
+        yield
+        return
+    import fcntl
+    directory = subprocess.check_output(
+        ["/usr/bin/getconf", "DARWIN_USER_TEMP_DIR"], text=True).strip()
+    if not Path(directory).is_absolute():
+        raise RuntimeError("Cannot determine macOS user temporary directory")
+    # Keep one stable inode across invocations. Closing releases the lock,
+    # including when the runner is interrupted.
+    lock = Path(directory) / "cttir-zotero-native.lock"
+    with lock.open("a") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as error:
+            raise RuntimeError("Another native Zotero test is running") from error
+        status = subprocess.run(
+            ["/usr/bin/pgrep", "-ix", "-u", str(os.getuid()), "zotero"],
+            stdout=subprocess.DEVNULL).returncode
+        if status == 0:
+            raise RuntimeError("Zotero is already running on macOS; close it before testing")
+        if status != 1:
+            raise RuntimeError("Could not check for a running Zotero instance")
+        yield
+
+
 def stop_owned(process):
-    # start_new_session gives this child its own group. Never search for or stop
+    # start_new_session gives this child its own group. Never stop
     # another Zotero instance; terminate only the group created by this runner.
     try:
         os.killpg(process.pid, signal.SIGTERM)
@@ -90,6 +122,22 @@ def stop_owned(process):
         process.wait(timeout=10)
 
 
+def check_database(data):
+    # Only inspect the disposable database, after the host has exited cleanly.
+    db = data / "zotero.sqlite"
+    if db.resolve() != db or not db.is_file():
+        raise RuntimeError("Missing or redirected fixture database")
+    connection = sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)
+    try:
+        connection.execute("SELECT itemID FROM items LIMIT 0")
+        if connection.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+            raise RuntimeError("Fixture database failed quick_check")
+        if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+            raise RuntimeError("Fixture database contains a foreign key violation")
+    finally:
+        connection.close()
+
+
 def run(args):
     if os.name != "posix":
         raise ValueError("This runner currently supports macOS and Linux only")
@@ -102,7 +150,12 @@ def run(args):
     payload = artifact.read_bytes()
     manifest = validate_artifact(payload)
     output = validate_output(args.output)
-    output.mkdir()
+    with host_guard():
+        run_isolated(args, executable, payload, manifest, output)
+
+
+def run_isolated(args, executable, payload, manifest, output):
+    output.mkdir(mode=0o700)
     profile, data = output / "profile", output / "data"
     profile.mkdir(); data.mkdir()
     temporary = output / "temporary"
@@ -126,6 +179,8 @@ def run(args):
         "browser.shell.checkDefaultBrowser": False,
         "browser.startup.homepage_override.mstone": "ignore",
     }
+    if args.locale:
+        prefs["intl.locale.requested"] = args.locale
     (profile / "user.js").write_text("\n".join(
         "user_pref(" + json.dumps(k) + ", " + json.dumps(v) + ");" for k, v in prefs.items()) + "\n")
     fixture = REPO / "tests/native/fixture.js"
@@ -141,6 +196,7 @@ def run(args):
             "strict_max_version": "11.*", "update_url": "https://example.invalid/no-updates.json"}}}, indent=2))
     settings = {"profile": str(profile), "data": str(data), "root": str(output),
                 "artifact": str(output / "plugin.xpi"), "fixture": (output / "fixture.js").as_uri(),
+                "pluginVersion": manifest["version"], "locale": args.locale,
                 "result": str(output / "result.json"), "pluginID": manifest["applications"]["zotero"]["id"]}
     bootstrap_bytes = (REPO / "tests/native/bootstrap.js").read_bytes()
     bootstrap = bootstrap_bytes.decode("utf-8").replace("__SETTINGS__", json.dumps(settings))
@@ -162,24 +218,33 @@ def run(args):
             process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT,
                                        env=env, start_new_session=True)
             receipt["owned_pid"] = process.pid
-            deadline = time.monotonic() + args.timeout
-            while not (output / "result.json").exists():
-                if process.poll() is not None:
-                    raise RuntimeError("Disposable Zotero exited before fixture evidence")
-                if time.monotonic() >= deadline:
-                    raise RuntimeError("Native fixture timed out; see host.log")
-                time.sleep(0.2)
+            try:
+                status = process.wait(timeout=args.timeout)
+            except subprocess.TimeoutExpired as error:
+                raise RuntimeError("Native fixture timed out; see host.log") from error
+            if status != 0:
+                raise RuntimeError(f"Disposable Zotero exited with status {status}; see host.log")
+            if not (output / "result.json").is_file():
+                raise RuntimeError("Disposable Zotero exited before fixture evidence")
             result = json.loads((output / "result.json").read_text())
             if result.get("profile") != str(profile) or result.get("data") != str(data):
                 raise RuntimeError("Actual host profile/data isolation did not match")
             if not result.get("passed") or not result.get("checks"):
                 raise RuntimeError("Native fixture failed: " + str(result.get("error")))
+            if result.get("pluginVersion") != settings["pluginVersion"]:
+                raise RuntimeError("Unexpected plugin version")
+            receipt["host_locale"] = result["locale"]
+            if args.locale and result["locale"].split("-")[0] != args.locale.split("-")[0]:
+                raise RuntimeError("Unexpected host language: " + result["locale"])
+            check_database(data)
+            receipt["database_checks"] = ["quick_check", "foreign_key_check"]
             receipt["passed"] = True
             receipt["host_version"] = result["version"]
             receipt["assertions"] = len(result["checks"])
     finally:
         if process:
-            stop_owned(process)
+            if process.poll() is None:
+                stop_owned(process)
             receipt["owned_process_exit"] = process.poll()
         (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print("PASS:", receipt["assertions"], "native assertions on Zotero", receipt["host_version"])
@@ -192,6 +257,7 @@ def main():
     parser.add_argument("--xpi", required=True, help="Built XPI matching every packaged source file in this checkout")
     parser.add_argument("--output", required=True, help="New evidence directory; must not already exist")
     parser.add_argument("--timeout", type=float, default=90)
+    parser.add_argument("--locale", choices=["en-US", "de-DE"], help="Request and verify the host language")
     args = parser.parse_args()
     try:
         run(args)

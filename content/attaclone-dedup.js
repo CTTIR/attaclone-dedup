@@ -100,7 +100,9 @@ Zotero.AttacloneDedup = {
     if (!attachment || attachment.deleted || !attachment.isFileAttachment()) {
       throw new Error("Attachment is unavailable or deleted");
     }
-    await attachment.loadAllData();
+    if (attachment.hasChanged()) throw new Error("Attachment has pending edits");
+    // Load only missing data. loadAllData() reloads cached fields from disk.
+    await Zotero.Items.loadDataTypes([attachment], ["tags", "itemData", "note", "childItems", "relations"]);
     if (!/^[A-Z0-9]{8}$/.test(attachment.key || "")) throw new Error("Attachment identity is unavailable");
     // A main-file digest cannot prove equality of a multi-file HTML snapshot.
     if (!attachment.isPDFAttachment()) throw new Error("Only PDF attachments are supported");
@@ -134,6 +136,7 @@ Zotero.AttacloneDedup = {
       ...file,
       filename: attachment.attachmentFilename || attachment.getDisplayTitle(),
       title: attachment.getField("title") || "", url: attachment.getField("url") || "",
+      accessDate: attachment.getField("accessDate") || "",
       contentType: attachment.attachmentContentType || "",
       dateAdded: attachment.dateAdded, dateModified: attachment.dateModified,
       annotationCount: annotations.length,
@@ -141,16 +144,31 @@ Zotero.AttacloneDedup = {
       annotationState: annotations.map((a) => [a.id, a.dateModified, a.deleted]).sort((a, b) => a[0] - b[0]),
       tagCount: tags.length, tags: tags.map((t) => t.tag).sort(),
       note, hasNote: !!note.trim(), linkMode: attachment.attachmentLinkMode,
+      attachmentPath: attachment.attachmentPath,
+      stored: this._isStoredMode(attachment.attachmentLinkMode),
+      linked: attachment.attachmentLinkMode === Zotero.Attachments.LINK_MODE_LINKED_FILE,
     };
   },
 
   async _findDuplicateGroups(item) {
     if (!item || item.deleted || !item.isRegularItem()) return [];
-    await item.loadAllData();
-    const byKey = new Map();
+    if (item.hasChanged()) throw new Error("Parent item has pending edits");
+    await Zotero.Items.loadDataTypes([item], ["childItems"]);
+    const candidates = [];
     for (const id of item.getAttachments()) {
       const attachment = Zotero.Items.get(id);
       if (!attachment || !attachment.isFileAttachment()) continue;
+      if (attachment.hasChanged()) throw new Error(`Attachment ${id} has pending edits`);
+      if (!attachment.isPDFAttachment()) {
+        this._scanWarnings.push(`Attachment ${id}: Only PDF attachments are supported`);
+        continue;
+      }
+      candidates.push(attachment);
+    }
+    // A singleton cannot match. Avoid hashing and searching all library notes.
+    if (candidates.length < 2) return [];
+    const byKey = new Map();
+    for (const attachment of candidates) {
       try {
         const meta = await this._attachmentMeta(attachment);
         if (meta.parentID !== item.id || meta.libraryID !== item.libraryID) {
@@ -159,20 +177,25 @@ Zotero.AttacloneDedup = {
         if (!byKey.has(meta.key)) byKey.set(meta.key, []);
         byKey.get(meta.key).push(meta);
       } catch (error) {
-        this._scanWarnings.push(`Attachment ${id}: ${error.message || error}`);
+        this._scanWarnings.push(`Attachment ${attachment.id}: ${error.message || error}`);
       }
     }
     return [...byKey.entries()].filter(([, members]) => members.length > 1)
       .map(([key, members]) => ({ key, members }));
   },
 
+  _isStoredMode(mode) {
+    return Number.isInteger(mode) && (mode === Zotero.Attachments.LINK_MODE_IMPORTED_FILE
+      || mode === Zotero.Attachments.LINK_MODE_IMPORTED_URL);
+  },
+
   _canAutoResolve(group) {
     const first = group.members[0];
     return /^sha256:[a-f0-9]{64}$/.test(group.key) && group.members.length > 1
-      && Number.isInteger(first.linkMode) && first.linkMode >= 0
+      && this._isStoredMode(first.linkMode)
       && group.members.every((m) => m.key === group.key && m.annotationCount === 0
         && !m.hasNote && m.tagCount === 0 && m.size === first.size
-        && m.title === first.title && m.url === first.url
+        && m.title === first.title && m.url === first.url && m.accessDate === first.accessDate
         && m.contentType === "application/pdf" && m.linkMode === first.linkMode);
   },
 
@@ -208,7 +231,7 @@ Zotero.AttacloneDedup = {
       this._assertEditable(attachment);
       const current = await this._attachmentMeta(attachment);
       for (const field of ["itemKey", "filename", "title", "url", "dateAdded", "libraryID", "parentID", "key", "path", "size", "lastModified",
-        "dateModified", "note", "linkMode", "contentType"]) {
+        "dateModified", "accessDate", "note", "linkMode", "attachmentPath", "contentType"]) {
         if (current[field] !== previous[field]) throw new Error(`Attachment ${previous.id} changed: ${field}`);
       }
       if (JSON.stringify(current.annotationIDs) !== JSON.stringify(previous.annotationIDs)
@@ -234,9 +257,31 @@ Zotero.AttacloneDedup = {
         || current.parentID !== item.id || current.dateModified !== previous.dateModified
         || (current.getField("title") || "") !== previous.title
         || (current.getField("url") || "") !== previous.url
+        || (current.getField("accessDate") || "") !== previous.accessDate
+        || current.attachmentLinkMode !== previous.linkMode || current.attachmentPath !== previous.attachmentPath
+        || current.attachmentContentType !== previous.contentType || current.getNote() !== previous.note
+        || JSON.stringify(current.getTags().map(t => t.tag).sort()) !== JSON.stringify(previous.tags)
         || annotations.some(a => a.hasChanged() || a.annotationIsExternal)
         || JSON.stringify(state) !== JSON.stringify(previous.annotationState)) {
       throw new Error("Attachment or annotations changed after review");
+    }
+  },
+
+  async _verifyTransfer(sourceID, keeperID, annotationIDs) {
+    // Include trashed children and inspect persisted parent IDs inside this
+    // transaction. A successful native call alone does not prove a full move.
+    if (await Zotero.DB.valueQueryAsync(
+      "SELECT itemID FROM itemAnnotations WHERE parentItemID=? LIMIT 1", [sourceID])) {
+      throw new Error("An annotation remains on the source attachment");
+    }
+    if (!annotationIDs.length) return;
+    const saved = new Set(await Zotero.DB.columnQueryAsync(
+      "SELECT itemID FROM itemAnnotations WHERE parentItemID=?", [keeperID]));
+    for (const id of annotationIDs) {
+      const annotation = Zotero.Items.get(id);
+      if (!saved.has(id) || annotation?.parentID !== keeperID || annotation.hasChanged()) {
+        throw new Error("Annotation transfer could not be verified");
+      }
     }
   },
 
@@ -286,8 +331,10 @@ Zotero.AttacloneDedup = {
             // and relations were excluded above, so no link rewriting is needed.
             // Any failure rejects the transaction before sources can be trashed.
             await Zotero.Items.moveChildItems(attachment, keeper, { includeTrashed: true });
-            this._assertApplyAllowed();
           }
+          await this._verifyTransfer(id, keeper.id, previous.annotationIDs);
+          this._assertApplyAllowed();
+          this._assertEditable(item);
           this._assertEditable(attachment);
           this._assertEditable(keeper);
           affectedIDs.add(id);
@@ -330,7 +377,7 @@ Zotero.AttacloneDedup = {
 
   _confirmApply(win, count) {
     return Services.prompt.confirm(win, "Attaclone-dedup — apply changes",
-      "Dry run is off. Scan " + count + " item(s) and move verified bare duplicates to Trash automatically? "
+      "Dry run is off. Scan " + count + " item(s) and move verified bare duplicates in Zotero storage to Trash automatically? "
       + "Other groups will be shown for review. Cancel to leave the library unchanged.");
   },
 

@@ -24,7 +24,7 @@ The plugin is a bootstrapped Zotero 10 and 11 extension. The deterministic XPI b
 node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tools/build_xpi.py
-python3 tools/check_xpi.py dist/attaclone-dedup-1.0.2.xpi
+python3 tools/check_xpi.py dist/attaclone-dedup-1.0.3.xpi
 ```
 
 To load an unpacked plugin in Zotero, point a file named `attaclone-dedup@r-heller.github.io` (no extension) at the source folder and drop it into Zotero's `extensions/` profile directory. See the [Zotero plugin development docs](https://www.zotero.org/support/dev/client_coding/plugin_development) for details.
@@ -41,3 +41,21 @@ To load an unpacked plugin in Zotero, point a file named `attaclone-dedup@r-hell
 2. Make focused changes — one concern per PR.
 3. Test against a real Zotero 10 or 11 installation with a non-trivial library before opening the PR.
 4. Update `CHANGELOG.md` under the `Unreleased` heading.
+
+## Native desktop checks
+
+On macOS or Linux, run the packaged plugin in a new disposable profile.
+On macOS, close Zotero before testing and keep it closed during the run.
+Zotero shares a temporary directory across profiles. The runner checks for a
+running instance and locks out concurrent native tests across these plugins.
+Use a fresh output directory for each run. Omit `--locale` for the default
+language or choose `en-US` or `de-DE` to verify the selected host language.
+
+```sh
+python3 tools/test_zotero.py --zotero /path/to/zotero --xpi /path/to/plugin.xpi --output /tmp/new-evidence --locale de-DE
+```
+
+The runner verifies the plugin version, waits for Zotero to exit normally,
+then checks the disposable SQLite database for structural errors and broken
+foreign keys. A passing fixture alone cannot override a failed shutdown.
+Inspect `receipt.json`, `result.json` and `host.log` in the output directory.
