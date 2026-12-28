@@ -2,15 +2,19 @@
 title: "Safe duplicate review"
 ---
 
-Attaclone-dedup 1.0.3 targets Zotero 10 and 11. This safety revision remains
-unpublished. See [the validation record](audit/2026-10-30.md) for observed
-checks.
+Attaclone-dedup 1.0.0 targets Zotero 10 and 11. This package remains
+unpublished. The [historical validation record](audit/2026-10-30.md)
+describes earlier development checks.
 
 ## Prepare
 
 Build using `python3 tools/build_xpi.py` and inspect the XPI with
-`python3 tools/check_xpi.py dist/attaclone-dedup-1.0.3.xpi`. Install in a disposable
-Zotero profile first. Back up the full data directory, including files in
+`python3 tools/check_xpi.py dist/attaclone-dedup-1.0.0.xpi`.
+
+The prepared package carries forward the safety changes from the higher local
+build 1.0.3. There is no automatic downgrade. Install the XPI in a fresh
+disposable profile and verify version 1.0.0 in **Tools → Plugins**.
+Back up the full data directory, including files in
 `storage/`, before real-library use. A database-only snapshot does not replace
 that backup.
 

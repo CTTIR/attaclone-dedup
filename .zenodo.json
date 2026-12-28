@@ -1,34 +1,32 @@
 {
   "upload_type": "software",
   "title": "Attaclone-dedup: Detecting and managing duplicate file attachments in Zotero",
-  "version": "0.1.0",
-  "publication_date": "2026-08-11",
-  "description": "<p>Attaclone-dedup is a plugin for the Zotero reference manager that finds duplicate file attachments within a bibliographic item by comparing content hashes rather than filenames. Byte-identical copies that carry no additional information are resolved automatically, while ambiguous cases are presented in a review dialogue so that the user decides what to keep. Annotations can optionally be merged when copies of a document carry different highlights or notes. It is aimed at researchers whose libraries have accumulated repeated PDF attachments through synchronisation or repeated downloads.</p>",
+  "version": "1.0.0",
+  "description": "<p>Attaclone-dedup compares PDF attachments within each parent reference in Zotero 10 and 11. It identifies byte-identical copies using SHA-256 and starts in preview mode. Linked files, differing titles, source URLs and access dates require manual review.</p><p>When the user enables changes, the plugin rechecks file contents and item metadata before moving selected copies to Zotero’s trash. Moving annotations requires an explicit choice of one retained copy. The plugin checks annotation identities and parent references before completing the transaction. It does not empty the trash.</p>",
   "creators": [
     {
       "name": "Heller, Raban",
-      "affiliation": "Ulm University"
+      "affiliation": "Ulm University",
+      "orcid": "0000-0001-8006-9742"
     }
   ],
-  "contributors": [],
   "license": "mit",
   "access_right": "open",
   "language": "eng",
   "keywords": [
-    "zotero",
-    "zotero-plugin",
-    "reference-management",
+    "Zotero",
+    "reference management",
+    "PDF attachments",
     "deduplication",
-    "attachments",
-    "file-hashing"
+    "SHA-256",
+    "annotations"
   ],
   "related_identifiers": [
     {
       "identifier": "https://github.com/CTTIR/attaclone-dedup",
-      "relation": "isSupplementTo",
+      "relation": "isDerivedFrom",
       "scheme": "url",
       "resource_type": "software"
     }
-  ],
-  "notes": "Prepared draft. Not yet published."
+  ]
 }

@@ -1,7 +1,9 @@
 """Package reproducibility and preservation without installing a plugin."""
 import hashlib
 import io
+import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,22 @@ from build_xpi import FILES, package_bytes
 
 
 class PackageTests(unittest.TestCase):
+    def test_default_archive_name_matches_the_packaged_version(self):
+        # Build in an isolated source tree so older local archives stay intact.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in [*FILES, "tools/build_xpi.py"]:
+                target = root / name
+                target.parent.mkdir(exist_ok=True, parents=True)
+                shutil.copyfile(ROOT / name, target)
+            subprocess.run([sys.executable, "tools/build_xpi.py"], cwd=root,
+                           capture_output=True, check=True)
+            [archive] = (root / "dist").glob("*.xpi")
+            with zipfile.ZipFile(archive) as package:
+                manifest = json.loads(package.read("manifest.json"))
+            self.assertEqual(archive.name, f"attaclone-dedup-{manifest['version']}.xpi")
+            self.assertEqual(manifest["author"], "Raban Heller")
+
     def test_deterministic_archive_matches_all_runtime_source(self):
         first, second = package_bytes(), package_bytes()
         self.assertEqual(first, second)

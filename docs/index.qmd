@@ -8,8 +8,8 @@ subtitle: "A Zotero plugin for detecting and managing duplicate file attachments
 ## What it does
 
 Attaclone-dedup reviews byte-identical PDF attachments within a single parent
-item. The unpublished 1.0.3 safety revision targets Zotero 10 and 11. New
-installations preview changes by default; applying a reviewed operation moves
+item. The unpublished 1.0.0 package targets Zotero 10 and 11. New
+installations preview changes by default. Applying a reviewed operation moves
 copies to Zotero Trash.
 
 ## Highlights
@@ -35,13 +35,13 @@ copies to Zotero Trash.
 
 ## Compatibility
 
-Desktop tests on Linux covered Zotero 10 and 11, including the review dialog,
+Version 1.0.0 retains the fixes from the higher-numbered, unpublished 1.0.3
+build. There is no automatic downgrade. Use a fresh disposable profile to
+test the prepared XPI.
+
+Earlier desktop tests on Linux covered Zotero 10 and 11, including the review dialog,
 Trash restoration, and annotation transfer after a simulated save failure.
 
-## Archived citation
+## Software citation
 
-The historical DOI and author metadata are retained in
-[`CITATION.cff`](https://github.com/CTTIR/attaclone-dedup/blob/main/CITATION.cff).
-They describe the archived version, not publication of this working revision.
-
-> Heller, R. (2026). *Attaclone-dedup: Detecting and managing duplicate file attachments in Zotero* (Version 0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.21889978
+> Raban Heller. *Attaclone-dedup: Detecting and managing duplicate file attachments in Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/attaclone-dedup>

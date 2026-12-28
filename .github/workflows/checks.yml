@@ -24,7 +24,9 @@ jobs:
           python3 -m unittest discover -s tests -p 'test_*.py'
       - name: Build and verify package
         run: |
+          version=$(python3 -c 'import json, pathlib; print(json.loads(pathlib.Path("manifest.json").read_text())["version"])')
+          archive="dist/attaclone-dedup-$version.xpi"
           python3 tools/build_xpi.py
-          python3 tools/check_xpi.py dist/attaclone-dedup-1.0.3.xpi
+          python3 tools/check_xpi.py "$archive"
           python3 tools/build_xpi.py --output /tmp/attaclone-repeat.xpi
-          cmp dist/attaclone-dedup-1.0.3.xpi /tmp/attaclone-repeat.xpi
+          cmp "$archive" /tmp/attaclone-repeat.xpi

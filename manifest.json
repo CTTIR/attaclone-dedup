@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
   "name": "Attaclone-dedup",
-  "version": "1.0.3",
+  "version": "1.0.0",
   "license": "MIT",
   "description": "Find verified duplicate attachments; preview by default and move reviewed copies to Zotero Trash.",
   "homepage_url": "https://github.com/CTTIR/attaclone-dedup",
-  "author": "Raban",
+  "author": "Raban Heller",
   "icons": {
     "48": "content/icons/icon.png",
     "96": "content/icons/icon@2x.png"

@@ -19,15 +19,21 @@ Open an issue describing the use case. Keep the scope tight — the plugin delib
 
 The plugin is a bootstrapped Zotero 10 and 11 extension. The deterministic XPI builder packages only runtime files.
 
+The prepared 1.0.0 package retains the code from the unpublished 1.0.3
+safety build. A higher local version will receive no automatic downgrade.
+Use a clean disposable profile and verify the installed version in **Tools →
+Plugins**. If an earlier build occupies the output path, use
+`tools/build_xpi.py --output` with a fresh XPI path and check that file.
+
 ```bash
 # Run safety checks and build without overwriting existing archives
 node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tools/build_xpi.py
-python3 tools/check_xpi.py dist/attaclone-dedup-1.0.3.xpi
+python3 tools/check_xpi.py dist/attaclone-dedup-1.0.0.xpi
 ```
 
-To load an unpacked plugin in Zotero, point a file named `attaclone-dedup@r-heller.github.io` (no extension) at the source folder and drop it into Zotero's `extensions/` profile directory. See the [Zotero plugin development docs](https://www.zotero.org/support/dev/client_coding/plugin_development) for details.
+To load an unpacked plugin in Zotero, point a file named `attaclone-dedup@r-heller.github.io` (no extension) at the source folder and drop it into the test profile's `extensions/` directory. See the [Zotero plugin development docs](https://www.zotero.org/support/dev/client_coding/plugin_development) for details.
 
 ### Code style
 

@@ -1,58 +1,46 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+## Unreleased
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+### 1.0.0 (prepared locally)
 
-## [Unreleased]
+This package carries forward the unpublished 1.0.3 safety build. The versions
+1.0.1 through 1.0.3 were development labels. The prepared version has no
+release tag or automatic update. Test it in a fresh disposable profile because
+a higher local build will receive no automatic downgrade.
 
-- Candidate 1.0.3 requires review for linked files, unrecognized storage
-  modes and differing access dates. The dialog identifies storage and shows
-  access dates. Revalidation covers changes to paths, tags and notes during
-  the last file read.
-- Preserve pending edits by loading only missing data. Skip file reads and
-  note searches for parents with fewer than two PDF candidates.
-- Verify persisted and cached annotation parents before trashing a source.
-  Roll back incomplete transfers, including those involving trashed annotations.
+- Align the plugin manifest, software citation, build instructions and
+  package checks for version 1.0.0. Use the full author name, Raban Heller.
+- Derive the archive name in CI from the manifest and verify the default
+  package name against the version inside the XPI.
 
-- Candidate 1.0.2 shows PDF titles and source URLs during review. Differing
-  values require a choice and edits invalidate the reviewed selection.
+### Included functionality
 
-- Restore the manual review controls and require consent before an apply scan.
-- Keep annotated copies unless explicitly transferring to a single keeper.
-- Preserve pending edits on validation failure and support retry after rollback.
-- Support Zotero 11, check the active second library tab in desktop tests, and
-  reject incomplete or unexpected XPI members before temporary installation.
+- Scan selected items, a collection or an entire library on Zotero 10 and 11.
+  Compare SHA-256 digests of nonempty PDF files under the same parent.
+  Missing or unreadable files stay in place.
+- Preview by default, require confirmation before applying and move discarded
+  attachments to Zotero Trash. Permanent deletion is unavailable.
+- Keep the oldest or newest eligible copy in Zotero storage. Linked files,
+  unknown storage modes, enriched attachments and differences in title,
+  source URL or access date require review. The dialog keeps every copy
+  initially and displays paths and descriptive metadata.
+- Preserve related and referenced attachments, external annotations and
+  pending edits. Load only missing data and skip file reads and note searches
+  for parents with fewer than two PDF candidates.
+- Recheck file contents, paths, metadata, permissions and parent identity
+  before writing. Serialize scans and cancel pending writes on shutdown or
+  when dry run is enabled.
+- Require explicit transfer to a single keeper before discarding an annotated
+  copy. Verify annotation identities and parents in the database and cache,
+  including trashed annotations. Roll back incomplete transfers and block
+  further writes if cache recovery fails.
+- Build reproducible XPIs from an explicit runtime file list. Preserve
+  existing archives and reject unexpected files before desktop testing.
 
-### Maintenance integration (2026-11-03)
-- Preserve the Zotero 10 PDF/SHA-256 safety design while integrating compatible audit repairs.
-- Import IOUtils explicitly, release the scan lock after preference failures, and label manual dry-run previews.
-- Require known matching storage modes and PDF types for automatic removal.
-- Protect packaging destinations, retain one deterministic builder, and combine regression coverage in one CI workflow.
+### Development history
 
-### 1.0.1 safety revision (2026-10-30)
-- Target Zotero 10.0.x; update library-scan API usage and remove the unavailable update feed.
-- Verify SHA-256 equality only; missing/unreadable/empty files are never inferred duplicates.
-- Default new installations to dry run and remove permanent erase support.
-- Guard metadata, permissions, pending edits and content at the mutation boundary.
-- Transfer annotations with native identity-preserving operations and trash in one transaction.
-- Restrict matching to PDFs; preserve related/referenced attachments and external annotations.
-- Reload annotation caches after rollback and block further changes if cache recovery fails.
-- Make dry run write-free, keep manual copies by default, report failures accurately, and serialize scans.
-- Keep preview mode fixed for the scan; cancel pending writes on shutdown or enabling dry run.
-- Add synthetic regression tests, deterministic package construction/verification, and safety CI.
-- Document Workbench handoff and distinguish historical archive citation from this unpublished revision.
-
-## [1.0.0] - 2026-05-28
-
-### Added
-- Content-hash based detection of duplicate file attachments within Zotero items, with filename + size fallback.
-- Automatic resolution of byte-identical bare duplicates (no annotations, notes, or tags).
-- Manual-resolve dialog for ambiguous duplicate sets, with an optional annotation-merge step that transfers annotations from discarded PDFs onto the kept PDF.
-- Three scan scopes: selected items, current collection, and entire library.
-- Preferences pane: dry-run mode, keep-strategy (oldest / newest), move-to-trash vs. permanent erase.
-- Localization scaffold (`en-US`).
-
-[Unreleased]: https://github.com/CTTIR/attaclone-dedup/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/CTTIR/attaclone-dedup/releases/tag/v1.0.0
+The early prototype allowed filename and size matching and permanent deletion.
+The [safety audit](docs/audit/2026-10-30.md) and
+[maintenance integration](docs/integration-2026-11-03.md) document how those
+behaviours were removed. The dated reports refer to development builds.

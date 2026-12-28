@@ -2,12 +2,10 @@
 
 # Attaclone-dedup
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21889978.svg)](https://doi.org/10.5281/zenodo.21889978)
-
 A Zotero plugin for reviewing byte-identical PDF attachments within one parent
-item. Version **1.0.3 is an unpublished safety revision for Zotero 10 and 11**.
-New installations preview changes by default. Actual changes move attachments to
-Zotero Trash; permanent erase is no longer supported.
+item. **Version 1.0.0 is prepared for Zotero 10 and 11 and remains unpublished.**
+New installations preview changes by default. Applying a selection moves
+attachments to Zotero Trash. Permanent deletion is unavailable.
 
 ## What it checks
 
@@ -39,6 +37,11 @@ restarts. Note references are checked across the library, including trashed note
 
 ## Build and install the candidate
 
+Version 1.0.0 retains the safety changes from the unpublished 1.0.3 build.
+The version number is lower, and the [update feed](updates.json) is empty.
+There is no automatic downgrade. Test the XPI in a fresh disposable Zotero
+profile without an existing copy of the plugin.
+
 No dependency installation is needed to build. Use Python 3.10+ and Node.js 18+
 for package and regression checks:
 
@@ -46,7 +49,7 @@ for package and regression checks:
 node --test tests/*.test.js tests/*.test.cjs
 python3 -m unittest discover -s tests -p 'test_*.py'
 python3 tools/build_xpi.py
-python3 tools/check_xpi.py dist/attaclone-dedup-1.0.3.xpi
+python3 tools/check_xpi.py dist/attaclone-dedup-1.0.0.xpi
 ```
 
 The builder uses an explicit runtime-file list, fixed ZIP metadata, and refuses
@@ -55,10 +58,10 @@ compatible entry point, as does `python3 tools/build.py`. Build into `dist/` or
 a separate directory; source paths, historical root archives, and symlink
 destinations are protected. Previous archives are preserved.
 
-Install the resulting XPI through **Tools → Plugins → Install Plugin From File**
-in a disposable Zotero profile first. Review [the audit and validation record](docs/audit/2026-10-30.md)
-before using it on your main library. Linux desktop tests covered review controls,
-preview, Trash, restoration and annotation rollback on Zotero 10 and 11.
+In the test profile, use **Tools → Plugins → Install Plugin From File**.
+Verify that Plugins shows 1.0.0. Earlier Linux desktop tests covered review
+controls, preview, Trash, restoration and annotation rollback on Zotero 10 and
+11. Test this package separately before using it on your main library.
 Restoring a trashed source does not reverse an annotation transfer.
 
 ## First use
@@ -89,8 +92,6 @@ snapshots cover the database only; full recovery needs the attachment files too.
 See [the walkthrough](docs/vignette.qmd) and [the local safety audit](docs/audit/2026-10-30.md).
 The [integration record](docs/integration-2026-11-03.md) distinguishes the merged
 checks from historical audit results.
-The hosted site and archived citation below may describe an earlier published
-version; this working revision has not been released or assigned a new DOI.
 
 ## Contributing
 
@@ -98,15 +99,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and feature requests welcome
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Licensed under the [MIT License](LICENSE).
 
-## Archived citation
+## Software citation
 
-The existing archive record is retained below. It does not claim publication of this working revision:
-
-> Heller, R. (2026). *Attaclone-dedup: Detecting and managing duplicate file attachments in Zotero* (Version 0.1.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.21889978
-
-DOI: [10.5281/zenodo.21889978](https://doi.org/10.5281/zenodo.21889978)
+> Raban Heller. *Attaclone-dedup: Detecting and managing duplicate file attachments in Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/attaclone-dedup>
 
 ## Use of LLM tools
 
@@ -133,10 +130,7 @@ The supplied CTTIR Coder Edition v5 artwork and its editable R source are in
 [`tools/branding`](tools/branding/README.md). Use that renderer to reproduce
 the primary badge, alternate editions, and platform icons.
 
-The plugin declares the update manifest required by Zotero 10. The committed [`updates.json`](updates.json) currently advertises no releases; installing a build remains an explicit manual action.
-
-
-### Optional native Zotero qualification
+## Optional native Zotero qualification
 
 After building an XPI, run the explicit desktop check against an installed host:
 
