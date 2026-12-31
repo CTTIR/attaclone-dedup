@@ -8,9 +8,21 @@ subtitle: "A Zotero plugin for detecting and managing duplicate file attachments
 ## What it does
 
 Attaclone Dedup reviews byte-identical PDF attachments within a single parent
-item. The unpublished 1.0.0 package targets Zotero 10 and 11. New
+item. Version 1.0.0 supports Zotero 10 and 11. New
 installations preview changes by default. Applying a reviewed operation moves
 copies to Zotero Trash.
+
+## Install 1.0.0 {#install}
+
+1. [Download Attaclone Dedup 1.0.0 for Zotero (.xpi)](https://zenodo.org/records/21889978/files/attaclone-dedup-1.0.0.xpi?download=1). Save the file without extracting it.
+2. In Zotero, open **Tools → Plugins**, click the gear icon and choose **Install Plugin From File…**.
+3. Select `attaclone-dedup-1.0.0.xpi` and restart Zotero if prompted.
+
+The [Zenodo record](https://zenodo.org/records/21889978) includes the source archive and
+[SHA-256 checksums](https://zenodo.org/records/21889978/files/SHA256SUMS?download=1).
+Start in a fresh disposable profile with **Dry run** enabled. Version 1.0.0
+includes the fixes from development build 1.0.3. The update feed
+is empty, so a higher local build will receive no automatic downgrade.
 
 ## Highlights
 
@@ -28,20 +40,16 @@ copies to Zotero Trash.
 
 ## Get started
 
-- [Build, preview and apply](vignette.qmd)
+- [Install, preview and apply](vignette.qmd)
 - [Audit and observed validation](audit/2026-10-30.md)
 - [Source code on GitHub](https://github.com/CTTIR/attaclone-dedup)
 - [Issue tracker](https://github.com/CTTIR/attaclone-dedup/issues)
 
 ## Compatibility
 
-Version 1.0.0 retains the fixes from the higher-numbered, unpublished 1.0.3
-build. There is no automatic downgrade. Use a fresh disposable profile to
-test the prepared XPI.
-
 Earlier desktop tests on Linux covered Zotero 10 and 11, including the review dialog,
 Trash restoration, and annotation transfer after a simulated save failure.
 
 ## Software citation
 
-> Raban Heller. *Attaclone Dedup: Detecting and managing duplicate file attachments in Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/attaclone-dedup>
+> Raban Heller (2026). *Attaclone Dedup: Detecting and managing duplicate file attachments in Zotero* (Version 1.0.0) [Computer software]. Zenodo. <https://doi.org/10.5281/zenodo.21889978>

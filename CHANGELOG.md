@@ -2,12 +2,13 @@
 
 ## Unreleased
 
-### 1.0.0 (prepared locally)
+## 1.0.0 · 2026-12-31
 
-This package carries forward the unpublished 1.0.3 safety build. The versions
-1.0.1 through 1.0.3 were development labels. The prepared version has no
-release tag or automatic update. Test it in a fresh disposable profile because
-a higher local build will receive no automatic downgrade.
+Published on [Zenodo](https://doi.org/10.5281/zenodo.21889978) with the installable XPI, source archive and SHA-256 checksums.
+
+Versions 1.0.1 through 1.0.3 were development labels. The release includes
+the 1.0.3 safety changes. Test in a fresh disposable profile because a higher
+local build will receive no automatic downgrade.
 
 - Rename the plugin to Attaclone Dedup. The Zotero add-on ID, stored
   preferences and update URL stay the same.

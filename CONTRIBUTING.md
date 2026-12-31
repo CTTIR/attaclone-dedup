@@ -19,8 +19,7 @@ Open an issue describing the use case. Keep the scope tight — the plugin delib
 
 The plugin is a bootstrapped Zotero 10 and 11 extension. The deterministic XPI builder packages only runtime files.
 
-The prepared 1.0.0 package retains the code from the unpublished 1.0.3
-safety build. A higher local version will receive no automatic downgrade.
+Version 1.0.0 retains the safety changes from development build 1.0.3. A higher local version will receive no automatic downgrade.
 Use a clean disposable profile and verify the installed version in **Tools →
 Plugins**. If an earlier build occupies the output path, use
 `tools/build_xpi.py --output` with a fresh XPI path and check that file.

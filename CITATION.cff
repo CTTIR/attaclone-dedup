@@ -3,6 +3,8 @@ message: If you use this plugin, please cite the software and include the versio
 type: software
 title: 'Attaclone Dedup: Detecting and managing duplicate file attachments in Zotero'
 version: 1.0.0
+date-released: '2026-12-31'
+doi: 10.5281/zenodo.21889978
 authors:
 - family-names: Heller
   given-names: Raban
@@ -16,6 +18,7 @@ abstract: Attaclone Dedup compares PDF attachments within each parent reference 
   The plugin checks annotation identities and parent references before completing the transaction.
   It does not empty the trash.
 license: MIT
+repository-artifact: https://zenodo.org/records/21889978
 repository-code: https://github.com/CTTIR/attaclone-dedup
 url: https://cttir.github.io/attaclone-dedup/
 keywords:

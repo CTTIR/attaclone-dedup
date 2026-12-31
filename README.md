@@ -2,10 +2,24 @@
 
 # Attaclone Dedup
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21889978.svg)](https://doi.org/10.5281/zenodo.21889978)
+
 A Zotero plugin for reviewing byte-identical PDF attachments within one parent
-item. **Version 1.0.0 is prepared for Zotero 10 and 11 and remains unpublished.**
+item. Version 1.0.0 supports Zotero 10 and 11.
 New installations preview changes by default. Applying a selection moves
 attachments to Zotero Trash. Permanent deletion is unavailable.
+
+## Install
+
+1. [Download Attaclone Dedup 1.0.0 for Zotero (.xpi)](https://zenodo.org/records/21889978/files/attaclone-dedup-1.0.0.xpi?download=1). Save the file without extracting it.
+2. In Zotero, open **Tools → Plugins**, click the gear icon and choose **Install Plugin From File…**.
+3. Select `attaclone-dedup-1.0.0.xpi` and restart Zotero if prompted.
+
+The [Zenodo record](https://zenodo.org/records/21889978) includes the source archive and
+[SHA-256 checksums](https://zenodo.org/records/21889978/files/SHA256SUMS?download=1).
+Start in a fresh disposable profile with **Dry run** enabled. Version 1.0.0
+includes the fixes from development build 1.0.3. The [update feed](updates.json)
+is empty, so a higher local build will receive no automatic downgrade.
 
 ## What it checks
 
@@ -35,12 +49,7 @@ metadata you need.
 If rollback cannot reload cached items, further changes are blocked until Zotero
 restarts. Note references are checked across the library, including trashed notes.
 
-## Build and install the candidate
-
-Version 1.0.0 retains the safety changes from the unpublished 1.0.3 build.
-The version number is lower, and the [update feed](updates.json) is empty.
-There is no automatic downgrade. Test the XPI in a fresh disposable Zotero
-profile without an existing copy of the plugin.
+## Build from source
 
 No dependency installation is needed to build. Use Python 3.10+ and Node.js 18+
 for package and regression checks:
@@ -58,8 +67,7 @@ compatible entry point, as does `python3 tools/build.py`. Build into `dist/` or
 a separate directory; source paths, historical root archives, and symlink
 destinations are protected. Previous archives are preserved.
 
-In the test profile, use **Tools → Plugins → Install Plugin From File**.
-Verify that Plugins shows 1.0.0. Earlier Linux desktop tests covered review
+Earlier Linux desktop tests covered review
 controls, preview, Trash, restoration and annotation rollback on Zotero 10 and
 11. Test this package separately before using it on your main library.
 Restoring a trashed source does not reverse an annotation transfer.
@@ -103,7 +111,7 @@ Licensed under the [MIT License](LICENSE).
 
 ## Software citation
 
-> Raban Heller. *Attaclone Dedup: Detecting and managing duplicate file attachments in Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/attaclone-dedup>
+> Raban Heller (2026). *Attaclone Dedup: Detecting and managing duplicate file attachments in Zotero* (Version 1.0.0) [Computer software]. Zenodo. <https://doi.org/10.5281/zenodo.21889978>
 
 ## Use of LLM tools
 

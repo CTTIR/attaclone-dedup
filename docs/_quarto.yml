@@ -17,6 +17,8 @@ website:
         text: Overview
       - href: vignette.qmd
         text: Walkthrough
+      - href: "https://zenodo.org/records/21889978"
+        text: Zenodo
     right:
       - icon: github
         href: https://github.com/CTTIR/attaclone-dedup
