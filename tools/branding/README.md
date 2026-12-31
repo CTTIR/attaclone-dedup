@@ -57,6 +57,8 @@ square v5 form in the reserved apps family (wine, `topic,apps`), not a hex.
 `R/square.R` draws it with the shared v5 motif, primitives and shading;
 `render.R` uses it for every identity in the `apps` family, writing the
 artwork-only square as `hex.*` and the named square as `lockup.*` so the
-asset map is unchanged. The name uses the installed JetBrains Mono
+asset map is unchanged. In `packages.csv`, `display_name` sets the printed
+name. The `name` field identifies the motif and output directory.
+The name uses the installed JetBrains Mono
 ExtraBold, so rendering needs that font; the bundled font profile is not
 used.

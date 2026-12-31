@@ -1,14 +1,14 @@
 cff-version: 1.2.0
 message: If you use this plugin, please cite the software and include the version number.
 type: software
-title: 'Attaclone-dedup: Detecting and managing duplicate file attachments in Zotero'
+title: 'Attaclone Dedup: Detecting and managing duplicate file attachments in Zotero'
 version: 1.0.0
 authors:
 - family-names: Heller
   given-names: Raban
   affiliation: Ulm University
   orcid: https://orcid.org/0000-0001-8006-9742
-abstract: Attaclone-dedup compares PDF attachments within each parent reference in Zotero 10
+abstract: Attaclone Dedup compares PDF attachments within each parent reference in Zotero 10
   and 11. It identifies byte-identical copies using SHA-256 and starts in preview mode. Linked
   files, differing titles, source URLs and access dates require manual review. When the user
   enables changes, the plugin rechecks file contents and item metadata before moving selected

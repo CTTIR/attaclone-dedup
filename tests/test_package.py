@@ -30,6 +30,7 @@ class PackageTests(unittest.TestCase):
             with zipfile.ZipFile(archive) as package:
                 manifest = json.loads(package.read("manifest.json"))
             self.assertEqual(archive.name, f"attaclone-dedup-{manifest['version']}.xpi")
+            self.assertEqual(manifest["name"], "Attaclone Dedup")
             self.assertEqual(manifest["author"], "Raban Heller")
 
     def test_deterministic_archive_matches_all_runtime_source(self):

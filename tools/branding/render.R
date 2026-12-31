@@ -28,6 +28,10 @@ run_branding <- function() {
   if (!all(c("name", "family") %in% names(registry)) || nrow(registry) < 1L) {
     stop("packages.csv must contain name and family rows.")
   }
+  if (!"display_name" %in% names(registry)) registry$display_name <- registry$name
+  if (anyNA(registry$display_name) || any(!nzchar(trimws(registry$display_name)))) {
+    stop("Display names must contain text.")
+  }
   if (anyNA(registry$name) || anyNA(registry$family) ||
       any(!grepl("^[A-Za-z][A-Za-z0-9_.-]*$", registry$name)) ||
       anyDuplicated(registry$name)) {
@@ -130,9 +134,10 @@ run_branding <- function() {
   if (any(registry$family %in% square_families) && !cttir_square_installed()) {
     stop("Install JetBrains Mono ExtraBold to render square logos.")
   }
-  draw_square <- function(name, family, mode, layout, directory) {
+  draw_square <- function(name, family, mode, layout, directory, display_name) {
     stem <- paste0(layout, if (mode == "light") "" else paste0("-", mode))
-    draw <- function() cttir_square_draw(name, family, mode, layout)
+    draw <- function() cttir_square_draw(name, family, mode, layout,
+                                          display_name = display_name)
     cttir_device(function() grDevices::svg(file.path(directory, paste0(stem, ".svg")),
       width = 6, height = 6, bg = "transparent"), draw)
     cttir_device(function() grDevices::png(file.path(directory, paste0(stem, ".png")),
@@ -152,7 +157,7 @@ run_branding <- function() {
     for (layout in c("hex", "lockup")) {
       for (mode in c("light", "dark", "mono")) {
         if (square) {
-          draw_square(name, family, mode, layout, directory)
+          draw_square(name, family, mode, layout, directory, registry$display_name[i])
           next
         }
         for (format in c("svg", "png", "pdf")) {

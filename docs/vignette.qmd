@@ -2,7 +2,7 @@
 title: "Safe duplicate review"
 ---
 
-Attaclone-dedup 1.0.0 targets Zotero 10 and 11. This package remains
+Attaclone Dedup 1.0.0 targets Zotero 10 and 11. This package remains
 unpublished. The [historical validation record](audit/2026-10-30.md)
 describes earlier development checks.
 

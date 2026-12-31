@@ -9,6 +9,8 @@ This package carries forward the unpublished 1.0.3 safety build. The versions
 release tag or automatic update. Test it in a fresh disposable profile because
 a higher local build will receive no automatic downgrade.
 
+- Rename the plugin to Attaclone Dedup. The Zotero add-on ID, stored
+  preferences and update URL stay the same.
 - Align the plugin manifest, software citation, build instructions and
   package checks for version 1.0.0. Use the full author name, Raban Heller.
 - Derive the archive name in CI from the manifest and verify the default

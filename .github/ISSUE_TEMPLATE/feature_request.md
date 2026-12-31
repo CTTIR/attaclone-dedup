@@ -9,7 +9,7 @@ labels: enhancement
 Describe the workflow or pain point that motivates the request.
 
 **Proposed behavior**
-What should Attaclone-dedup do?
+What should Attaclone Dedup do?
 
 **Alternatives considered**
 Other approaches you've tried or thought about.

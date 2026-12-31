@@ -1,5 +1,5 @@
 /* eslint-disable no-undef */
-// Core logic for Attaclone-dedup.
+// Core logic for Attaclone Dedup.
 
 Zotero.AttacloneDedup = {
   id: null,
@@ -32,7 +32,7 @@ Zotero.AttacloneDedup = {
   },
 
   _log(msg) {
-    Zotero.debug("Attaclone-dedup: " + msg);
+    Zotero.debug("Attaclone Dedup: " + msg);
   },
 
   _setDefaultPrefs() {
@@ -57,7 +57,7 @@ Zotero.AttacloneDedup = {
       Zotero.PreferencePanes.register({
         pluginID: this.id,
         src: this.rootURI + "content/preferences.xhtml",
-        label: "Attaclone-dedup",
+        label: "Attaclone Dedup",
         image: this.rootURI + "content/icons/icon.png",
       });
     } catch (e) {
@@ -376,7 +376,7 @@ Zotero.AttacloneDedup = {
   },
 
   _confirmApply(win, count) {
-    return Services.prompt.confirm(win, "Attaclone-dedup — apply changes",
+    return Services.prompt.confirm(win, "Attaclone Dedup — apply changes",
       "Dry run is off. Scan " + count + " item(s) and move verified bare duplicates in Zotero storage to Trash automatically? "
       + "Other groups will be shown for review. Cancel to leave the library unchanged.");
   },
@@ -459,7 +459,7 @@ Zotero.AttacloneDedup = {
       `Unreadable/changed items and other warnings: ${summary.warnings}`;
     if (this._runDryRun ?? (this.getPref("dryRun") !== false)) message += "\n\nDRY RUN: no library changes were made.";
     if (this._scanWarnings.length) message += "\n\n" + this._scanWarnings.slice(0, 10).join("\n");
-    Services.prompt.alert(win, "Attaclone-dedup", message);
+    Services.prompt.alert(win, "Attaclone Dedup", message);
   },
 
   // ---- entry points -------------------------------------------------------
@@ -478,7 +478,7 @@ Zotero.AttacloneDedup = {
     if (!regular.length) {
       Services.prompt.alert(
         win,
-        "Attaclone-dedup",
+        "Attaclone Dedup",
         "No regular items selected."
       );
       return;
@@ -492,7 +492,7 @@ Zotero.AttacloneDedup = {
     if (!collection) {
       Services.prompt.alert(
         win,
-        "Attaclone-dedup",
+        "Attaclone Dedup",
         "No collection selected."
       );
       return;
@@ -511,7 +511,7 @@ Zotero.AttacloneDedup = {
     const ps = Services.prompt;
     const confirmed = ps.confirm(
       win,
-      "Attaclone-dedup",
+      "Attaclone Dedup",
       "Scan the entire library for duplicate attachments? This may take a while for large libraries."
     );
     if (!confirmed) return;
@@ -531,7 +531,7 @@ Zotero.AttacloneDedup = {
 
   async _runUI(operation, win) {
     try { await operation(); }
-    catch (error) { Services.prompt.alert(win, "Attaclone-dedup", "Scan stopped: " + (error.message || error)); }
+    catch (error) { Services.prompt.alert(win, "Attaclone Dedup", "Scan stopped: " + (error.message || error)); }
   },
 
   // ---- UI injection -------------------------------------------------------

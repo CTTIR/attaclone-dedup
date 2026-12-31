@@ -1,4 +1,4 @@
-# Contributing to Attaclone-dedup
+# Contributing to Attaclone Dedup
 
 Thanks for considering a contribution. This project is small and easy to hack on.
 
@@ -9,7 +9,7 @@ Open an issue with:
 - Your Zotero version (Help → About Zotero) and operating system.
 - The plugin version (Tools → Plugins).
 - Steps to reproduce, expected behavior, actual behavior.
-- Relevant lines from the Zotero debug log (Help → Debug Output Logging). Lines from Attaclone-dedup are prefixed `Attaclone-dedup: `.
+- Relevant lines from the Zotero debug log (Help → Debug Output Logging). Lines from Attaclone Dedup are prefixed `Attaclone Dedup: `.
 
 ## Suggesting features
 

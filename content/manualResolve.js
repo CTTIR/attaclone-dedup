@@ -104,7 +104,7 @@ var DupResolve = {
     if (keepIDs.length === 0) {
       Services.prompt.alert(
         window,
-        "Attaclone-dedup",
+        "Attaclone Dedup",
         "You must keep at least one attachment. Use 'Skip this item' to make no changes."
       );
       return false; // block dialog close
@@ -115,12 +115,12 @@ var DupResolve = {
 
     const merge = document.getElementById("dup-merge-annotations").checked;
     if (!merge && this.params.members.some(m => deleteIDs.includes(m.id) && m.annotationCount)) {
-      Services.prompt.alert(window, "Attaclone-dedup",
+      Services.prompt.alert(window, "Attaclone Dedup",
         "Keep annotated copies or move their annotations to a single keeper.");
       return false;
     }
     if (merge && keepIDs.length !== 1) {
-      Services.prompt.alert(window, "Attaclone-dedup", "Keep exactly one attachment to transfer annotations.");
+      Services.prompt.alert(window, "Attaclone Dedup", "Keep exactly one attachment to transfer annotations.");
       return false;
     }
 

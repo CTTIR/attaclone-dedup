@@ -1,8 +1,8 @@
 {
   "upload_type": "software",
-  "title": "Attaclone-dedup: Detecting and managing duplicate file attachments in Zotero",
+  "title": "Attaclone Dedup: Detecting and managing duplicate file attachments in Zotero",
   "version": "1.0.0",
-  "description": "<p>Attaclone-dedup compares PDF attachments within each parent reference in Zotero 10 and 11. It identifies byte-identical copies using SHA-256 and starts in preview mode. Linked files, differing titles, source URLs and access dates require manual review.</p><p>When the user enables changes, the plugin rechecks file contents and item metadata before moving selected copies to Zotero’s trash. Moving annotations requires an explicit choice of one retained copy. The plugin checks annotation identities and parent references before completing the transaction. It does not empty the trash.</p>",
+  "description": "<p>Attaclone Dedup compares PDF attachments within each parent reference in Zotero 10 and 11. It identifies byte-identical copies using SHA-256 and starts in preview mode. Linked files, differing titles, source URLs and access dates require manual review.</p><p>When the user enables changes, the plugin rechecks file contents and item metadata before moving selected copies to Zotero’s trash. Moving annotations requires an explicit choice of one retained copy. The plugin checks annotation identities and parent references before completing the transaction. It does not empty the trash.</p>",
   "creators": [
     {
       "name": "Heller, Raban",

@@ -1,6 +1,6 @@
-<picture class="cttir-readme-logo"><source class="cttir-logo-dark-source" media="(prefers-color-scheme: dark)" srcset="assets/branding/logo-with-name-dark.png" /><img src="assets/branding/logo-with-name.png" alt="attaclone-dedup logo" align="right" width="120" height="120" /></picture>
+<picture class="cttir-readme-logo"><source class="cttir-logo-dark-source" media="(prefers-color-scheme: dark)" srcset="assets/branding/logo-with-name-dark.png" /><img src="assets/branding/logo-with-name.png" alt="Attaclone Dedup logo" align="right" width="120" height="120" /></picture>
 
-# Attaclone-dedup
+# Attaclone Dedup
 
 A Zotero plugin for reviewing byte-identical PDF attachments within one parent
 item. **Version 1.0.0 is prepared for Zotero 10 and 11 and remains unpublished.**
@@ -67,7 +67,7 @@ Restoring a trashed source does not reverse an annotation transfer.
 ## First use
 
 1. Keep a full backup of your Zotero data directory, including attachment storage.
-2. Confirm **Dry run** is enabled in Zotero's Attaclone-dedup settings. Existing
+2. Confirm **Dry run** is enabled in Zotero's Attaclone Dedup settings. Existing
    saved preferences are retained, so an earlier disabled value stays disabled.
 3. Scan a small selection with **Check for duplicate attachments**. Review the
    warnings and the preview count; dry run does not even transfer annotations.
@@ -103,7 +103,7 @@ Licensed under the [MIT License](LICENSE).
 
 ## Software citation
 
-> Raban Heller. *Attaclone-dedup: Detecting and managing duplicate file attachments in Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/attaclone-dedup>
+> Raban Heller. *Attaclone Dedup: Detecting and managing duplicate file attachments in Zotero* (Version 1.0.0) [Computer software]. <https://github.com/CTTIR/attaclone-dedup>
 
 ## Use of LLM tools
 

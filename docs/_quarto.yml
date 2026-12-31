@@ -4,13 +4,13 @@ project:
 
 website:
   favicon: images/icon-symbol.svg
-  title: "Attaclone-dedup"
+  title: "Attaclone Dedup"
   description: "A Zotero plugin for detecting and managing duplicate file attachments."
   repo-url: https://github.com/CTTIR/attaclone-dedup
   repo-actions: [edit, issue]
   navbar:
     logo: images/icon.svg
-    logo-alt: "attaclone-dedup hex logo"
+    logo-alt: "Attaclone Dedup logo"
     background: primary
     left:
       - href: index.qmd

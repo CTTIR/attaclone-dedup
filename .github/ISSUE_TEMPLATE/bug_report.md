@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a problem with Attaclone-dedup
+about: Report a problem with Attaclone Dedup
 title: "[Bug] "
 labels: bug
 ---
@@ -17,11 +17,11 @@ A clear, concise description of what's going wrong.
 
 **Environment**
 - Zotero version (Help → About Zotero):
-- Attaclone-dedup version (Tools → Plugins):
+- Attaclone Dedup version (Tools → Plugins):
 - Operating system:
 
 **Debug log**
-Enable Help → Debug Output Logging, reproduce the issue, then paste any lines prefixed with `Attaclone-dedup:` here.
+Enable Help → Debug Output Logging, reproduce the issue, then paste any lines prefixed with `Attaclone Dedup:` here.
 
 ```
 (paste log lines)

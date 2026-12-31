@@ -4,7 +4,7 @@
 var chromeHandle;
 
 function log(msg) {
-  Zotero.debug("Attaclone-dedup: " + msg);
+  Zotero.debug("Attaclone Dedup: " + msg);
 }
 
 async function startup({ id, version, rootURI }) {

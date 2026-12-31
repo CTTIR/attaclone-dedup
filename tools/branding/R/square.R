@@ -30,7 +30,8 @@ cttir_square_name <- function(name, y, max_width, size, colour) {
 }
 
 cttir_square_draw <- function(name, family, mode = "light", layout = c("hex", "lockup"),
-                              small = FALSE, opaque = FALSE, newpage = TRUE) {
+                              small = FALSE, opaque = FALSE, newpage = TRUE,
+                              display_name = name) {
   layout <- base::match.arg(layout)
   if (newpage) grid::grid.newpage()
   width <- grid::convertWidth(grid::unit(1, "npc"), "inches", valueOnly = TRUE)
@@ -42,7 +43,7 @@ cttir_square_draw <- function(name, family, mode = "light", layout = c("hex", "l
   if (layout == "lockup") {
     grid::pushViewport(grid::viewport(x = .5, y = .585, width = .66, height = .66))
     cttir_motif(name, s, small = small); grid::popViewport()
-    cttir_square_name(name, y = .135, max_width = .80, colour = s$ink,
+    cttir_square_name(display_name, y = .135, max_width = .80, colour = s$ink,
       size = base::as.numeric(cttir_token("layout", "name_size_points")))
   } else {
     grid::pushViewport(grid::viewport(width = .80, height = .80))
